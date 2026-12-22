@@ -66,7 +66,7 @@ export const LOGIN_ONLY = ["handicap_list", "player_hcap_record", "player_play_r
 
 // How long each answer is reused before asking Master Scoreboard again (seconds).
 // Live leader boards refresh quickly; closed results and fixtures change only when the club publishes.
-const FRESH = { winter_league: 900, competitions_leaderboard_list: 120, competition_leaderboard: 120, fixture_list: 3600, default: 900 };
+const FRESH = { winter_league: 300, competitions_leaderboard_list: 120, competition_leaderboard: 120, fixture_list: 3600, default: 900 };
 
 // Keys removed from every response before it reaches the app.
 const STRIP = new Set(["handicap", "nationalId", "licenceRestrictions"]);

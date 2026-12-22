@@ -35,7 +35,7 @@ A small Cloudflare Worker that fetches results from the Master Scoreboard API fo
 
 Also removed, for privacy: `nationalId` (the Golf Ireland member number).
 
-Only the endpoints listed in `ALLOWED` are passed through, and only with their documented parameters, which are checked for format. Answers are reused for 2 minutes (live leader boards), 15 minutes (results) or 1 hour (fixtures), so Master Scoreboard isn't called on every app visit. If Master Scoreboard is down, the last good copy is served, marked `stale`.
+Only the endpoints listed in `ALLOWED` are passed through, and only with their documented parameters, which are checked for format. Answers are reused for 2 minutes (live leader boards), 5 minutes (Winter League), 15 minutes (other results) or 1 hour (fixtures), so Master Scoreboard isn't called on every app visit. If Master Scoreboard is down, the last good copy is served, marked `stale`.
 
 ## Winter League
 `GET /api/winter_league` builds the league in one call. It reads the two Master Scoreboard "Series & Eclectics" best-of series, **Winter League Front 9 2026** and **Winter League Back 9 2026** (each player's best 4 scores), and combines them with the club's teams of three from `src/teams.js`. Players are linked by HandicapMaster playerId, because names are spelled differently between systems. Players with cards but no team come back in `free`. For a new season, change the series names with the settings `WL_FRONT` and `WL_BACK`, or edit `WL_FRONT` and `WL_BACK` in `worker.js`, and update the teams in `src/teams.js`.
