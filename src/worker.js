@@ -203,6 +203,7 @@ export async function winterLeague(env, fetchImpl = fetch, teams = TEAMS) {
 // Interclub matches (live match scoring). Stored in Cloudflare D1 (binding DB).
 // Anyone can read; only a captain with CAPTAIN_CODE (a Cloudflare secret) can create, score or delete.
 // Opposition player names are never stored: only our players and the opposing club's name.
+// A match is one day: each game is played either at home or away, at the same time, all counting to one score.
 // ---------------------------------------------------------------------------
 const FORMATS = new Set(["singles", "fourball", "foursomes"]);
 const LEG_STATUS = new Set(["upcoming", "live", "finished"]);
@@ -223,7 +224,7 @@ export function validateTie(t, id) {
       const players = (Array.isArray(g.players) ? g.players : []).slice(0, nPlayers).map((p) => str(p, 40));
       while (players.length < nPlayers) players.push("");
       const history = (Array.isArray(g.history) ? g.history : []).filter((h) => h === "W" || h === "H" || h === "L").slice(0, 18);
-      return { id: str(g.id, 20) || `g${j + 1}`, format, players, history, result: RESULTS.has(g.result) ? g.result : null };
+      return { id: str(g.id, 20) || `g${j + 1}`, venue: g.venue === "away" ? "away" : "home", format, players, history, result: RESULTS.has(g.result) ? g.result : null };
     });
     const date = /^\d{4}-\d{2}-\d{2}$/.test(l.date || "") ? l.date : "";
     return { leg: i + 1, venue: l.venue === "away" ? "away" : "home", date, status: LEG_STATUS.has(l.status) ? l.status : "upcoming", games };

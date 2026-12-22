@@ -80,10 +80,10 @@ assert.ok(!JSON.stringify(wl).includes("handicap"));
 assert.equal(displayName("&quot;69 R&quot;"), '"69 R"');
 
 // 10. Interclub: validation strips extras, keeps only our players, needs the captain code to write
-const tie = validateTie({ opponent: "  Athlone GC ", competition: "Jimmy Bruen", legs: [{ venue: "away", date: "2027-03-01", status: "live", games: [{ format: "fourball", players: ["A", "B", "C"], history: ["W", "X", "L", "H"], result: "nope", oppNames: ["X"] }] }, { venue: "home" }, { venue: "home" }] }, "tie-123456");
+const tie = validateTie({ opponent: "  Athlone GC ", competition: "Jimmy Bruen", legs: [{ venue: "away", date: "2027-03-01", status: "live", games: [{ venue: "away", format: "fourball", players: ["A", "B", "C"], history: ["W", "X", "L", "H"], result: "nope", oppNames: ["X"] }, { venue: "elsewhere" }] }, { venue: "home" }, { venue: "home" }] }, "tie-123456");
 assert.equal(tie.opponent, "Athlone GC"); assert.equal(tie.legs.length, 2);
 assert.deepEqual(tie.legs[0].games[0].players, ["A", "B"]); assert.deepEqual(tie.legs[0].games[0].history, ["W", "L", "H"]);
-assert.equal(tie.legs[0].games[0].result, null); assert.ok(!JSON.stringify(tie).includes("oppNames"));
+assert.equal(tie.legs[0].games[0].result, null); assert.equal(tie.legs[0].games[0].venue, "away"); assert.equal(tie.legs[0].games[1].venue, "home"); assert.ok(!JSON.stringify(tie).includes("oppNames"));
 assert.throws(() => validateTie({ opponent: "", legs: [{}] }, "tie-123456"));
 const store = new Map();
 const fakeDB = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { if (sql.startsWith("INSERT")) store.set(a[0], a[1]); if (sql.startsWith("DELETE")) store.delete(a[0]); } }), run: async () => {}, all: async () => ({ results: [...store.values()].map((d) => ({ data: d })) }) }) };
