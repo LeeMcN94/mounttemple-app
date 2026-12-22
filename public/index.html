@@ -988,4 +988,22 @@ document.addEventListener('click', async e => {
 refresh().then(renderCap);
 }
 </script>
+<script>
+// Welcome card: shown when the app is first opened, then hidden once the member has been using it
+// (moved to another tab, or 20 seconds on screen). It comes back the next time the app is opened.
+{
+  const wc = document.querySelector('.welcome'), KEY = 'mt-welcomed';
+  const seen = () => { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
+  const markSeen = () => { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} };
+  if (wc) {
+    if (seen()) wc.hidden = true;
+    setTimeout(markSeen, 20000);
+    addEventListener('hashchange', () => {
+      const h = location.hash.slice(1);
+      if (h && h !== 'home') markSeen();
+      else if (seen()) wc.hidden = true;   // back on Welcome after using the app: no welcome card
+    });
+  }
+}
+</script>
 </body></html>
