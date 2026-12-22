@@ -10,7 +10,9 @@
     "MSB_CWID": "4277",
     "ALLOWED_ORIGIN": "https://app.mounttemplegolf.workers.dev"
   },
+  "d1_databases": [{ "binding": "DB", "database_name": "mounttemple", "database_id": "9fbe99b3-2c33-49b7-8d9c-600ccb655945" }],
   "observability": { "enabled": true }
   // Secret (set once in the Cloudflare dashboard or with `npx wrangler secret put MSB_SECRET_KEY`):
   //   MSB_SECRET_KEY  the Master Scoreboard API key from HandicapMaster. Never commit it here.
+  //   CAPTAIN_CODE    the interclub captains' code for scoring live matches.
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { winterLeague, displayName, getToken, resetTokenCache, TOKEN_MAX_AGE, makeToken, sanitize, buildUrl, callMsb, displayHandicap, LOGIN_ONLY, USER_AGENT } from "../src/worker.js";
+import worker, { validateTie, interclub, winterLeague, displayName, getToken, resetTokenCache, TOKEN_MAX_AGE, makeToken, sanitize, buildUrl, callMsb, displayHandicap, LOGIN_ONLY, USER_AGENT } from "../src/worker.js";
 import { createHmac } from "node:crypto";
 
 // 1. JWT: structure, claims and HS256 signature checked independently with Node's crypto
@@ -78,5 +78,20 @@ assert.equal(wl.teams[0].players[1].front.length, 0);
 assert.equal(wl.free.length, 1); assert.equal(wl.free[0].name, "Sam Solo");
 assert.ok(!JSON.stringify(wl).includes("handicap"));
 assert.equal(displayName("&quot;69 R&quot;"), '"69 R"');
+
+// 10. Interclub: validation strips extras, keeps only our players, needs the captain code to write
+const tie = validateTie({ opponent: "  Athlone GC ", competition: "Jimmy Bruen", legs: [{ venue: "away", date: "2027-03-01", status: "live", games: [{ format: "fourball", players: ["A", "B", "C"], history: ["W", "X", "L", "H"], result: "nope", oppNames: ["X"] }] }, { venue: "home" }, { venue: "home" }] }, "tie-123456");
+assert.equal(tie.opponent, "Athlone GC"); assert.equal(tie.legs.length, 2);
+assert.deepEqual(tie.legs[0].games[0].players, ["A", "B"]); assert.deepEqual(tie.legs[0].games[0].history, ["W", "L", "H"]);
+assert.equal(tie.legs[0].games[0].result, null); assert.ok(!JSON.stringify(tie).includes("oppNames"));
+assert.throws(() => validateTie({ opponent: "", legs: [{}] }, "tie-123456"));
+const store = new Map();
+const fakeDB = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { if (sql.startsWith("INSERT")) store.set(a[0], a[1]); if (sql.startsWith("DELETE")) store.delete(a[0]); } }), run: async () => {}, all: async () => ({ results: [...store.values()].map((d) => ({ data: d })) }) }) };
+const ienv = { DB: fakeDB, CAPTAIN_CODE: "secret-code", MSB_CWID: "4277", MSB_SECRET_KEY: "k" };
+const put = (code) => worker.fetch(new Request("https://x/api/interclub/tie-123456", { method: "PUT", headers: { "X-Captain-Code": code, "Content-Type": "application/json" }, body: JSON.stringify({ opponent: "Athlone GC", legs: [{ games: [] }] }) }), ienv, ctx);
+assert.equal((await put("wrong")).status, 401);
+assert.equal((await put("secret-code")).status, 200);
+const listed = await (await worker.fetch(new Request("https://x/api/interclub"), ienv, ctx)).json();
+assert.equal(listed.ties[0].opponent, "Athlone GC");
 
 console.log("All checks passed");

@@ -50,7 +50,7 @@ a{color:var(--g2)}
  <div class="hr"><h1 class="lg"><svg role="img" aria-label="Mount Temple Golf Course"><use href="#logo"/></svg></h1>
  <button class="secchip" id="sec-chip" aria-label="Section: Men's. Change it in settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="sec-t">Men's</span></button>
  <button class="circ" id="menu-b" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div>
- <div id="menu" hidden><button id="open-set">Settings</button><a href="#home">Welcome</a><a href="#results">Results</a><a href="#today">Forecast</a><a href="#social">Contact the club</a><a href="https://www.instagram.com/mounttemplegolf/">Instagram</a><a href="https://www.facebook.com/mounttemplegolf">Facebook</a><a href="https://www.brsgolf.com/mounttemple/members_home.php">Book a tee time</a><a href="https://www.mounttemplegolfclub.com/">Club website</a></div>
+ <div id="menu" hidden><button id="open-set">Settings</button><a href="#captain">Captain area</a><a href="#home">Welcome</a><a href="#results">Results</a><a href="#today">Forecast</a><a href="#social">Contact the club</a><a href="https://www.instagram.com/mounttemplegolf/">Instagram</a><a href="https://www.facebook.com/mounttemplegolf">Facebook</a><a href="https://www.brsgolf.com/mounttemple/members_home.php">Book a tee time</a><a href="https://www.mounttemplegolfclub.com/">Club website</a></div>
  
 </div></header>
 <div class="band" id="band">Men's section</div>
@@ -103,6 +103,7 @@ details.day .fx{margin:0 0 14px}
 </style>
 <main class="wrap">
 <section class="view on" id="v-home">
+ <div id="live-match"></div>
 <style>
 .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px;align-items:start}
 .hd2{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -158,7 +159,7 @@ details.day .fx{margin:0 0 14px}
 <div class="card ig" style="margin-top:14px"><div class="igrow"><span class="igicon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></span><div><div class="eb">Instagram</div><h3 style="font-size:24px">@mounttemplegolf</h3><p class="mut" style="margin:.2em 0 0">Photos and news from the course and clubhouse.</p></div></div><div class="links"><a class="btn" href="https://www.instagram.com/mounttemplegolf/">Follow us on Instagram</a></div></div>
 </section>
 <style>
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--g);border-radius:12px;padding:5px;gap:5px;margin-bottom:18px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--g);border-radius:12px;padding:5px;gap:5px;margin-bottom:18px}
 .tabs button{border:0;background:none;color:#fff;border-radius:8px;min-height:56px;font-weight:600;font-size:18px}
 .tabs button[aria-selected=true]{background:#f4efe4;color:var(--g)}
 .pill{background:var(--soft);border-radius:8px;padding:12px 18px;margin:14px 0;font-weight:500}
@@ -231,8 +232,9 @@ details.team>summary::-webkit-details-marker{display:none}
 .byes{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 </style>
 <section class="view" id="v-results">
- <div class="tabs" role="tablist"><button role="tab" id="t-res" aria-selected="false">Results</button><button role="tab" id="t-wl" aria-selected="true">Winter League</button></div>
+ <div class="tabs" role="tablist"><button role="tab" id="t-res" aria-selected="false">Results</button><button role="tab" id="t-wl" aria-selected="true">Winter League</button><button role="tab" id="t-ic" aria-selected="false">Interclub</button></div>
  <div id="lad" class="card" hidden><div class="eb">Ladies' section</div><p style="margin:.4em 0 0">Ladies' competitions and leaderboards will appear here once they're set up in HandicapMaster.</p></div>
+ <div id="p-ic" hidden><div id="ic-list"></div></div>
  <div id="p-res" hidden><div class="card"><div class="eb">Competition results</div><h2 class="pg">Latest results</h2><p style="margin:.6em 0 0">Results for each competition will come straight from HandicapMaster: winners, the full field and scorecards, updated as the club publishes them.</p><p class="mut small" style="margin:.6em 0 0">Waiting for the HandicapMaster API document.</p></div></div>
  <div id="p-wl">
   <div class="live" id="live" style="margin-top:0"></div>
@@ -257,6 +259,7 @@ details.team>summary::-webkit-details-marker{display:none}
   <div id="free"></div>
  </div>
 </section>
+<section class="view" id="v-captain"><div id="cap"></div></section>
 </main>
 <div id="sheet2" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="set-h"><div class="top"><h3 id="set-h">Settings</h3><button class="x" id="set-x" aria-label="Close">×</button></div>
 <div class="eb" style="margin-top:16px">Section</div><p class="mut small" style="margin:4px 0 0">Choose which competitions, results and leaderboards you see.</p>
@@ -288,7 +291,7 @@ nav.tb button[aria-current=page]::after{bottom:auto;top:0;width:100%;height:3px;
 .note{border-left:4px solid var(--red)}
 .btn{background:var(--navy);color:#fff;border-radius:6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:14px}.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--line)}
 a{color:var(--g2)}
-.tabs{background:#fff;padding:0;gap:0;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs{background:#fff;padding:0;gap:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .tabs button{min-height:48px;border-radius:0;background:none;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
 .tabs button[aria-selected=true]{background:var(--navy);color:#fff}
 .pill{background:var(--soft);border-radius:6px;font-size:14px;font-weight:600}
@@ -410,6 +413,67 @@ details.team[open] .exp .lbl::after{content:""}
 .rc-pr{position:absolute;bottom:-36px;font-size:10px;color:#1f5fbf}
 #rain .rc{margin-bottom:22px}
 .rc-y{white-space:nowrap}
+/* interclub: live scoreboard */
+.lm{background:var(--navy);color:#fff;border-radius:12px;padding:16px 16px 12px;margin-bottom:14px;box-shadow:0 6px 18px #0b1f4b33}
+.lm+.lm{margin-top:-4px}
+.lm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#a9b6cf;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.lm-tag{border-radius:4px;padding:3px 8px;font-size:11px;font-weight:800;letter-spacing:.1em;color:#fff;background:#5b6b85}
+.lm-tag.live{background:var(--red);display:inline-flex;align-items:center;gap:6px}
+.lm-tag.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:lmp 1.4s infinite}
+@keyframes lmp{50%{opacity:.25}}
+.lm-score{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:10px;margin:12px 0 4px}
+.lm-team{font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;font-size:clamp(17px,4.6vw,24px);line-height:1.1}
+.lm-team.r{text-align:right}
+.lm-num{font-family:"Barlow Semi Condensed",sans-serif;font-weight:800;font-size:clamp(40px,11vw,56px);line-height:1;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:center}
+.lm-num.us{color:#ff8fa0}
+.lm-dash{font-size:28px;color:#a9b6cf}
+.lm-sub{font-size:13px;color:#c5cfe0;text-align:center;margin-bottom:10px}
+.lm-sub b{color:#fff}
+.lm-games{border-top:1px solid #ffffff22}
+.lg{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff14}
+.lg .n{font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;color:#a9b6cf}
+.lg .who{font-weight:600;font-size:15px;line-height:1.2}.lg .who small{display:block;font-weight:400;font-size:12px;color:#a9b6cf}
+.st{font-weight:700;font-size:14px;padding:4px 9px;border-radius:6px;white-space:nowrap;background:#ffffff14;color:#dfe6f2}
+.st.up,.st.won{background:#1a9e55;color:#fff}.st.dn,.st.lost{background:#c8102e;color:#fff}.st.as,.st.halved{background:#ffffff2b;color:#fff}.st.ns{background:none;color:#a9b6cf;font-weight:500}
+.lm-upd{font-size:12px;color:#a9b6cf;margin-top:9px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lm-upd a{color:#fff}
+.lm.final{background:#1d2f57}
+/* interclub: results list */
+.ic{margin-bottom:12px}
+.ic h3{font-size:22px}
+.ic-leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ic-leg .res{font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;font-size:20px}
+.ic-leg .res.w{color:#1a9e55}.ic-leg .res.l{color:var(--red)}
+.ic details summary{cursor:pointer;color:var(--g2);font-weight:600;font-size:14px;padding:6px 0;list-style:none}
+.ic .lg{border-bottom:1px solid var(--line)}.ic .lg .n{color:var(--mut)}.ic .lg .who small{color:var(--mut)}
+.ic .st{background:var(--soft);color:var(--ink)}.ic .st.won{background:#1a9e55;color:#fff}.ic .st.lost{background:var(--red);color:#fff}.ic .st.halved{background:var(--line);color:var(--ink)}
+.agg{font-size:14px;color:var(--mut);margin-top:6px}.agg b{color:var(--ink)}
+/* captain area */
+#cap .card{margin-bottom:12px}
+#cap label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+#cap input[type=text],#cap input[type=password],#cap input[type=date],#cap select{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+#cap .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+#cap .gl{display:grid;grid-template-columns:28px 130px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center;margin-top:8px}
+#cap .gl .n{font-weight:700;color:var(--mut);text-align:center}
+@media(max-width:560px){#cap .gl{grid-template-columns:24px minmax(0,1fr) 40px}#cap .gl select{grid-column:2/3}#cap .gl input{grid-column:2/3}#cap .gl .x{grid-row:1;grid-column:3}}
+#cap .x{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--mut);font-size:18px}
+#cap .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#cap .btn.sm{min-height:40px;padding:0 14px;font-size:13px}
+#cap .btn.red{background:var(--red)}#cap .btn.grn{background:#1a9e55}
+#cap .cnote{font-size:13px;color:var(--mut)}
+.sc{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fff}
+.sc-h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sc-h .who{font-weight:700}.sc-h .who small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.sc .st{background:var(--soft);color:var(--ink)}.sc .st.up,.sc .st.won{background:#1a9e55;color:#fff}.sc .st.dn,.sc .st.lost{background:var(--red);color:#fff}
+.sc-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sc-b button{min-height:54px;border-radius:10px;border:0;font:inherit;font-weight:700;font-size:15px;color:#fff}
+.sc-b .w{background:#1a9e55}.sc-b .h{background:#5b6b85}.sc-b .l{background:var(--red)}
+.sc-b button:disabled{opacity:.35}
+.sc-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--mut)}
+.sc-f button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}
+.sc-f button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.saved{font-size:13px;margin-left:auto;color:var(--mut)}.saved.err{color:var(--red);font-weight:600}
+.demo{background:#fff6d6;border:1px solid #f0d27a;color:#5c4500;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 </style>
 <script>
 const SNAPSHOT={"meta": {"asAt": "Monday, 21 December 2026", "declareDate": "2026-12-21T19:28:00+00:00", "front": "Winter League Front 9 2026", "back": "Winter League Back 9 2026"}, "teams": [{"name": "Team 14", "players": [{"id": 21688705, "name": "Martin McConnell", "front": [{"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 17, "d": ""}]}, {"id": 21688707, "name": "Tommy Naughton", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}]}, {"id": 1170, "name": "Danny O' Hanlon", "front": [{"p": 22, "d": ""}, {"p": 23, "d": ""}, {"p": 23, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 22, "d": ""}, {"p": 23, "d": ""}]}]}, {"name": "Team 9", "players": [{"id": 375, "name": "Gerry J Rohan", "front": [{"p": 18, "d": ""}, {"p": 22, "d": ""}, {"p": 22, "d": ""}, {"p": 24, "d": ""}], "back": [{"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}, {"p": 22, "d": ""}]}, {"id": 267, "name": "Pat J Mc Cormack", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 22, "d": ""}]}, {"id": 7, "name": "Seamus J Allen", "front": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 22, "d": ""}]}]}, {"name": "Team 1", "players": [{"id": 21763157, "name": "Mark Mullen", "front": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}], "back": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 21, "d": ""}]}, {"id": 2769960, "name": "Shane Mullen", "front": [{"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}]}, {"id": 101, "name": "Mark P Dolan", "front": [{"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}]}]}, {"name": "Team 3", "players": [{"id": 21838961, "name": "David Langtry", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}]}, {"id": 21838958, "name": "Stephen O'Reilly", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 22, "d": ""}]}, {"id": 1066, "name": "Conor Mannion", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 24, "d": ""}], "back": [{"p": 19, "d": ""}, {"p": 20, "d": ""}, {"p": 22, "d": ""}, {"p": 23, "d": ""}]}]}, {"name": "Team 27", "players": [{"id": 21887048, "name": "PJ McCormack", "front": [{"p": 20, "d": ""}, {"p": 22, "d": ""}, {"p": 22, "d": ""}, {"p": 24, "d": ""}], "back": [{"p": 20, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 23, "d": ""}]}, {"id": 21887411, "name": "Frank Bannon", "front": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}]}, {"id": 21887928, "name": "Michael McLoughlin", "front": [{"p": 17, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}]}]}, {"name": "Team 10", "players": [{"id": 34, "name": "John G Buckley", "front": [{"p": 19, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 25, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}]}, {"id": 327, "name": "John O' Connor", "front": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}]}, {"id": 157, "name": "Thomas J Fox", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}]}]}, {"name": "Team 16", "players": [{"id": 2657957, "name": "Ciaran Heavin", "front": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}]}, {"id": 781, "name": "Conor Quilty", "front": [{"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 22, "d": ""}, {"p": 23, "d": ""}]}, {"id": 421, "name": "Steve Clinton", "front": [{"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 23, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}]}]}, {"name": "Team 6", "players": [{"id": 1085, "name": "Lee McNamara", "front": [{"p": 18, "d": ""}, {"p": 22, "d": ""}, {"p": 23, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}]}, {"id": 456, "name": "Jack O Kelly Lynch", "front": [{"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}]}, {"id": 21682846, "name": "Robert O'Brien", "front": [{"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 21, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}]}]}, {"name": "Team 24", "players": [{"id": 24, "name": "Donal P Brazil", "front": [{"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 20, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}]}, {"id": 977, "name": "Kenneth Buckley", "front": [{"p": 11, "d": ""}, {"p": 14, "d": ""}, {"p": 14, "d": ""}, {"p": 15, "d": ""}], "back": [{"p": 10, "d": ""}]}, {"id": 202, "name": "Larry N Hogan", "front": [{"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 17, "d": ""}]}]}, {"name": "Team 19", "players": [{"id": 990, "name": "Padraig Ganly", "front": [{"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}]}, {"id": 1152, "name": "Ruairi Lennon", "front": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}], "back": [{"p": 12, "d": ""}, {"p": 14, "d": ""}, {"p": 17, "d": ""}]}, {"id": 234, "name": "Paul J Lennon", "front": [{"p": 19, "d": ""}, {"p": 20, "d": ""}, {"p": 22, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}]}]}, {"name": "Team 20", "players": [{"id": 1207, "name": "Jason Bastic", "front": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 12, "d": ""}, {"p": 13, "d": ""}, {"p": 16, "d": ""}]}, {"id": 2764914, "name": "Kieran Martin", "front": [{"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 21, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}]}, {"id": 2724046, "name": "Adrian Hiney", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}]}]}, {"name": "Team 11", "players": [{"id": 21834880, "name": "Adrian Downes", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}]}, {"id": 2722975, "name": "Eunan Healy", "front": [{"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 20, "d": ""}]}, {"id": 2719527, "name": "Alan Larkin", "front": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 13, "d": ""}, {"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}]}]}, {"name": "Team 22", "players": [{"id": 21774807, "name": "Billy McMickan", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}]}, {"id": 737, "name": "Frank Donohoe", "front": [{"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 19, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 8, "d": ""}, {"p": 10, "d": ""}, {"p": 11, "d": ""}, {"p": 18, "d": ""}]}, {"id": 2724092, "name": "Leo Walsh", "front": [{"p": 19, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}]}]}, {"name": "Team 5", "players": [{"id": 448, "name": "Colin Horan", "front": [{"p": 17, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 21, "d": ""}]}, {"id": 508, "name": "Brendan O' Flaherty", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 19, "d": ""}]}, {"id": 995, "name": "Ian Campbell", "front": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 18, "d": ""}, {"p": 22, "d": ""}]}]}, {"name": "Team 4", "players": [{"id": 983, "name": "David Broadhouse", "front": [{"p": 19, "d": ""}, {"p": 21, "d": ""}, {"p": 21, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}]}, {"id": 512, "name": "Trevor Bowen", "front": [{"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 12, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}]}, {"id": 878, "name": "Eddie O Neil", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}]}]}, {"name": "Team 7", "players": [{"id": 2722972, "name": "Chris Claffey", "front": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}]}, {"id": 664, "name": "Seamus Claffey", "front": [{"p": 21, "d": ""}, {"p": 22, "d": ""}, {"p": 22, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 19, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}]}, {"id": 2766483, "name": "Nick Kirby", "front": [{"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 22, "d": ""}]}]}, {"name": "Team 21", "players": [{"id": 2719528, "name": "Irvine Allen", "front": [{"p": 14, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 9, "d": ""}, {"p": 14, "d": ""}, {"p": 20, "d": ""}]}, {"id": 59, "name": "Hugh Clavin", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 15, "d": ""}, {"p": 18, "d": ""}, {"p": 21, "d": ""}]}, {"id": 464, "name": "Richard Maloney", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}]}]}, {"name": "Team 8", "players": [{"id": 258, "name": "Tony Maloney", "front": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 23, "d": ""}, {"p": 23, "d": ""}]}, {"id": 323, "name": "Hamilton S O' Brien", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}]}, {"id": 269, "name": "Des A Mc Enery", "front": [{"p": 21, "d": ""}], "back": [{"p": 13, "d": ""}, {"p": 15, "d": ""}, {"p": 18, "d": ""}]}]}, {"name": "Team 12", "players": [{"id": 99, "name": "James S Dolan", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}]}, {"id": 813, "name": "Keith Dolan", "front": [{"p": 18, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 23, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 20, "d": ""}, {"p": 20, "d": ""}]}, {"id": 676, "name": "Shane Mc Enery", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}]}]}, {"name": "Team 13", "players": [{"id": 2695204, "name": "Mathew Allen", "front": [{"p": 13, "d": ""}, {"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 9, "d": ""}, {"p": 13, "d": ""}]}, {"id": 21725932, "name": "John Paul", "front": [{"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 13, "d": ""}, {"p": 16, "d": ""}]}, {"id": 21653756, "name": "Gavin Quilty", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}, {"p": 21, "d": ""}, {"p": 22, "d": ""}], "back": [{"p": 16, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}, {"p": 19, "d": ""}]}]}, {"name": "Team 25", "players": [{"id": 257, "name": "John J Malone", "front": [{"p": 17, "d": ""}, {"p": 20, "d": ""}, {"p": 21, "d": ""}, {"p": 24, "d": ""}], "back": []}, {"id": null, "name": "Gareth Cassidy", "front": [], "back": []}, {"id": 161, "name": "Declan Ganley", "front": [{"p": 14, "d": ""}, {"p": 16, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 11, "d": ""}, {"p": 13, "d": ""}, {"p": 13, "d": ""}, {"p": 22, "d": ""}]}]}, {"name": "Team 15", "players": [{"id": null, "name": "Darren Gavin", "front": [], "back": []}, {"id": 118, "name": "TJ Doyle", "front": [{"p": 21, "d": ""}, {"p": 24, "d": ""}, {"p": 25, "d": ""}, {"p": 25, "d": ""}], "back": [{"p": 12, "d": ""}, {"p": 14, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}]}, {"id": 1131, "name": "Aidan Browne", "front": [{"p": 16, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}, {"p": 20, "d": ""}], "back": [{"p": 14, "d": ""}, {"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 15, "d": ""}]}]}, {"name": "Team 2", "players": [{"id": 809, "name": "Michael Flynn", "front": [{"p": 11, "d": ""}, {"p": 14, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 8, "d": ""}, {"p": 14, "d": ""}, {"p": 14, "d": ""}]}, {"id": 1160, "name": "Josh Buckley", "front": [{"p": 13, "d": ""}, {"p": 14, "d": ""}, {"p": 14, "d": ""}], "back": [{"p": 13, "d": ""}, {"p": 13, "d": ""}]}, {"id": 806, "name": "Keith Flynn", "front": [{"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 16, "d": ""}, {"p": 18, "d": ""}], "back": [{"p": 10, "d": ""}, {"p": 11, "d": ""}, {"p": 13, "d": ""}]}]}, {"name": "Team 17", "players": [{"id": 1184, "name": "John Guiden", "front": [{"p": 16, "d": ""}, {"p": 20, "d": ""}, {"p": 23, "d": ""}, {"p": 24, "d": ""}], "back": [{"p": 10, "d": ""}, {"p": 10, "d": ""}, {"p": 13, "d": ""}, {"p": 18, "d": ""}]}, {"id": 21677261, "name": "Richard Hennessy", "front": [{"p": 15, "d": ""}, {"p": 17, "d": ""}, {"p": 19, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 11, "d": ""}, {"p": 12, "d": ""}, {"p": 19, "d": ""}]}, {"id": 1148, "name": "Sean Hatton", "front": [{"p": 15, "d": ""}], "back": [{"p": 16, "d": ""}]}]}, {"name": "Team 26", "players": [{"id": 940, "name": "McLoughlin James", "front": [{"p": 11, "d": ""}, {"p": 12, "d": ""}, {"p": 13, "d": ""}, {"p": 16, "d": ""}], "back": [{"p": 11, "d": ""}, {"p": 18, "d": ""}]}, {"id": 21709424, "name": "Ciaran Mullen", "front": [{"p": 15, "d": ""}, {"p": 15, "d": ""}, {"p": 18, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 11, "d": ""}]}, {"id": 2726683, "name": "Shane Dolan", "front": [{"p": 12, "d": ""}, {"p": 12, "d": ""}, {"p": 15, "d": ""}, {"p": 19, "d": ""}], "back": [{"p": 11, "d": ""}]}]}, {"name": "Team 23", "players": [{"id": 21816133, "name": "John Gaffey", "front": [{"p": 12, "d": ""}, {"p": 16, "d": ""}], "back": [{"p": 9, "d": ""}, {"p": 18, "d": ""}]}, {"id": null, "name": "Stephen Gaffey", "front": [], "back": []}, {"id": 276, "name": "Darren Mc Manus", "front": [{"p": 15, "d": ""}], "back": []}]}], "free": [{"id": 27, "name": "Tony A Brennan", "front": [{"p": 21, "d": ""}, {"p": 21, "d": ""}, {"p": 23, "d": ""}, {"p": 24, "d": ""}], "back": [{"p": 11, "d": ""}, {"p": 17, "d": ""}, {"p": 18, "d": ""}]}, {"id": 1028, "name": "Kevin Keigher", "front": [{"p": 17, "d": ""}, {"p": 21, "d": ""}], "back": [{"p": 19, "d": ""}]}, {"id": 112, "name": "Sean A Donohoe", "front": [{"p": 14, "d": ""}, {"p": 21, "d": ""}], "back": []}, {"id": 263, "name": "Seamus Martin", "front": [{"p": 17, "d": ""}, {"p": 18, "d": ""}], "back": []}, {"id": 1155, "name": "Joe Morrissey", "front": [{"p": 14, "d": ""}, {"p": 18, "d": ""}], "back": []}, {"id": 21767595, "name": "Henk Barnard", "front": [{"p": 15, "d": ""}, {"p": 16, "d": ""}], "back": [{"p": 19, "d": ""}]}, {"id": 1091, "name": "Bevil Dunne", "front": [{"p": 14, "d": ""}, {"p": 15, "d": ""}], "back": []}, {"id": 425, "name": "Joe Ganley", "front": [{"p": 12, "d": ""}, {"p": 16, "d": ""}], "back": [{"p": 17, "d": ""}]}, {"id": 271, "name": "Thomas J Mc Guire", "front": [{"p": 21, "d": ""}], "back": []}, {"id": 908, "name": "John P Buckley", "front": [{"p": 20, "d": ""}], "back": []}, {"id": 2722794, "name": "Sean Connell", "front": [{"p": 19, "d": ""}], "back": [{"p": 13, "d": ""}, {"p": 19, "d": ""}]}, {"id": 731, "name": "Garry Dunne", "front": [{"p": 19, "d": ""}], "back": [{"p": 13, "d": ""}]}, {"id": 2730093, "name": "Pat Healy", "front": [{"p": 18, "d": ""}], "back": []}, {"id": 1090, "name": "Aidan Henegan", "front": [{"p": 18, "d": ""}], "back": [{"p": 23, "d": ""}]}, {"id": 1072, "name": "Chris Mason", "front": [{"p": 18, "d": ""}], "back": []}, {"id": 21764065, "name": "Lee Clarke", "front": [{"p": 17, "d": ""}], "back": [{"p": 17, "d": ""}]}, {"id": 222, "name": "Pat Kiernan", "front": [{"p": 17, "d": ""}], "back": []}, {"id": 350, "name": "Michael Jnr O'Brien", "front": [{"p": 14, "d": ""}], "back": []}, {"id": 1206, "name": "Iain Hunter", "front": [{"p": 12, "d": ""}], "back": []}, {"id": 21868308, "name": "Ray Browne", "front": [], "back": [{"p": 16, "d": ""}]}]};
@@ -507,10 +571,10 @@ document.getElementById('live').innerHTML=`<div class="hd"><span>Winter League �
 <div class="row lose"><div><div class="nm">${esc(b.name)}</div><div class="sub">${b.players.map(p=>esc(p.name.split(' ').slice(-1)[0])).join(' · ')}</div></div><b>${b.total}</b></div>
 <div class="ft"><strong>${esc(a.name)}</strong> lead by <strong>${a.total-b.total}</strong> point${a.total-b.total===1?'':'s'}. Qualifying line: ${esc(c.name)} on ${c.total}, ${c.total-d.total} clear of ${esc(d.name)}.</div>`;}
 // results tabs
-const tabs=[['t-res','p-res'],['t-wl','p-wl']];
+const tabs=[['t-res','p-res'],['t-wl','p-wl'],['t-ic','p-ic']];
 for(const [t,p] of tabs)document.getElementById(t).addEventListener('click',()=>{for(const [t2,p2] of tabs){document.getElementById(t2).setAttribute('aria-selected',t2===t);document.getElementById(p2).hidden=p2!==p}});
 // main nav with hash
-const views=['home','results','today','course','social'];
+const views=['home','results','today','course','social','captain'];
 function show(v){if(!views.includes(v))v='home';for(const x of views)document.getElementById('v-'+x).classList.toggle('on',x===v);for(const b of document.querySelectorAll('nav.tb button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 const go=v=>{if(location.hash==='#'+v)show(v);else location.hash=v};
 for(const b of document.querySelectorAll('nav.tb button'))b.addEventListener('click',()=>go(b.dataset.v));
@@ -612,4 +676,261 @@ function showUpd(t,stale){
  }
 })();
 if(HOSTED&&'serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
-</script></body></html>
+</script>
+<script>
+// Interclub matches: live scoreboard (Welcome), Interclub results (Results tab) and the captain's scoring area.
+{
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HOLES = 18, FMT = { singles: 'Singles', fourball: 'Fourball', foursomes: 'Foursomes' };
+const US = 'Mount Temple';
+const LIVE_API = typeof API_BASE !== 'undefined' && API_BASE !== null;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Date to be set';
+const half = n => { const w = Math.floor(n + 1e-9), h = n - w > 0.25; return (w || !h ? String(w) : '') + (h ? '½' : ''); };
+const newId = () => 'tie-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// Match-play state of one game, worked out from the hole-by-hole record (W / H / L) or the captain's result.
+function gs(g) {
+  let diff = 0, thru = 0;
+  for (const h of g.history || []) { if (h === 'W') diff++; else if (h === 'L') diff--; thru++; }
+  const rem = HOLES - thru;
+  let res = g.result || null;
+  if (!res) { if (Math.abs(diff) > rem) res = diff > 0 ? 'won' : 'lost'; else if (thru === HOLES) res = diff > 0 ? 'won' : diff < 0 ? 'lost' : 'halved'; }
+  let text, cls;
+  if (res) {
+    cls = res; const n = Math.abs(diff);
+    text = res === 'halved' ? 'Halved' : (res === 'won' ? 'Won' : 'Lost') + (n && ((res === 'won') === (diff > 0)) ? (rem > 0 ? ` ${n}&${rem}` : ` ${n} up`) : '');
+  } else if (thru === 0) { text = 'Not started'; cls = 'ns'; }
+  else if (diff === 0) { text = `All square thru ${thru}`; cls = 'as'; }
+  else { text = `${Math.abs(diff)} ${diff > 0 ? 'up' : 'down'} thru ${thru}${Math.abs(diff) === rem ? ' · dormie' : ''}`; cls = diff > 0 ? 'up' : 'dn'; }
+  const pts = res === 'won' ? [1, 0] : res === 'lost' ? [0, 1] : res === 'halved' ? [.5, .5] : null;
+  const proj = pts || (thru === 0 ? null : diff > 0 ? [1, 0] : diff < 0 ? [0, 1] : [.5, .5]);
+  return { diff, thru, rem, res, text, cls, pts, proj, done: !!res };
+}
+function legScore(l) {
+  let a = 0, b = 0, pa = 0, pb = 0, done = 0, started = 0;
+  for (const g of l.games) { const s = gs(g); if (s.pts) { a += s.pts[0]; b += s.pts[1]; done++; } if (s.proj) { pa += s.proj[0]; pb += s.proj[1]; started++; } }
+  return { a, b, pa, pb, done, started, total: l.games.length };
+}
+function aggregate(t) { let a = 0, b = 0; for (const l of t.legs) if (l.status !== 'upcoming') { const s = legScore(l); a += s.a; b += s.b; } return { a, b }; }
+const who = g => g.players.filter(Boolean).map(E).join(' &amp; ') || 'Players to be named';
+
+// Data: the live app reads/writes the club's database; the preview keeps an example match in memory.
+let DEMO = [];
+if (!LIVE_API) {
+  const h = (s) => s.split('');
+  DEMO = [{ id: 'tie-example', opponent: 'Example Golf Club', competition: 'Jimmy Bruen Shield (example)', createdAt: Date.now(), updatedAt: Date.now(),
+    legs: [
+      { leg: 1, venue: 'away', date: '', status: 'finished', games: [
+        { id: 'g1', format: 'fourball', players: ['TJ Doyle', 'PJ McCormack'], history: h('WHWLWHHWHWLHHWH'), result: null },
+        { id: 'g2', format: 'fourball', players: ["Danny O' Hanlon", 'Conor Mannion'], history: h('LHLHHLWLHHLHHL'), result: null },
+        { id: 'g3', format: 'fourball', players: ['Seamus Claffey', 'Lee McNamara'], history: h('HWHLHWHHLHWHLHWHHL'), result: null }] },
+      { leg: 2, venue: 'home', date: today(), status: 'live', games: [
+        { id: 'g1', format: 'fourball', players: ['TJ Doyle', 'PJ McCormack'], history: h('WWHLWHW'), result: null },
+        { id: 'g2', format: 'fourball', players: ["Danny O' Hanlon", 'Conor Mannion'], history: h('HLHHWH'), result: null },
+        { id: 'g3', format: 'fourball', players: ['Seamus Claffey', 'Lee McNamara'], history: h('LLHWLHLL'), result: null }] }] }];
+}
+const capCode = () => { try { return sessionStorage.getItem('mt-cap') || ''; } catch (e) { return ''; } };
+const IC = {
+  async list() {
+    if (!LIVE_API) return DEMO;
+    const r = await fetch('/api/interclub', { cache: 'no-store' }); if (!r.ok) throw new Error('load');
+    return (await r.json()).ties || [];
+  },
+  async save(t) {
+    if (!LIVE_API) { t.updatedAt = Date.now(); const i = DEMO.findIndex(x => x.id === t.id); if (i < 0) DEMO.unshift(t); else DEMO[i] = t; return t; }
+    const r = await fetch('/api/interclub/' + t.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Captain-Code': capCode() }, body: JSON.stringify(t) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { try { sessionStorage.removeItem('mt-cap'); } catch (e) {} throw new Error('Captain code not recognised. Please log in again.'); }
+    if (!r.ok) throw new Error(j.error || 'Couldn’t save. Check your signal and try again.');
+    return j.tie;
+  },
+  async del(id) {
+    if (!LIVE_API) { DEMO = DEMO.filter(x => x.id !== id); return; }
+    const r = await fetch('/api/interclub/' + id, { method: 'DELETE', headers: { 'X-Captain-Code': capCode() } });
+    if (!r.ok) throw new Error('Couldn’t delete the match.');
+  },
+  async auth(code) {
+    if (!LIVE_API) return code.trim().length > 0;
+    const r = await fetch('/api/interclub/auth', { method: 'POST', headers: { 'X-Captain-Code': code } }); return r.ok;
+  },
+};
+let TIES = [], lastLoad = 0;
+
+// ---------- public views ----------
+function gameRows(l) {
+  return l.games.map((g, i) => { const s = gs(g); return `<div class="lg"><span class="n">${i + 1}</span><span class="who">${who(g)}<small>${FMT[g.format] || ''}</small></span><span class="st ${s.cls}">${E(s.text)}</span></div>`; }).join('');
+}
+function scoreboard(t, l, mode) {
+  const s = legScore(l), two = t.legs.length > 1, ag = aggregate(t);
+  const sub = [];
+  if (mode === 'live' && s.done < s.total && s.started) sub.push(`Projected <b>${half(s.pa)}–${half(s.pb)}</b>`);
+  sub.push(`${s.done} of ${s.total} game${s.total === 1 ? '' : 's'} finished`);
+  if (two && t.legs.some(x => x !== l && x.status !== 'upcoming')) sub.push(`Aggregate over both legs <b>${half(ag.a)}–${half(ag.b)}</b>`);
+  return `<div class="lm ${mode === 'live' ? '' : 'final'}">
+   <div class="lm-top"><span class="lm-tag ${mode === 'live' ? 'live' : ''}">${mode === 'live' ? 'Live' : 'Final'}</span><span>${E(t.competition || 'Interclub match')}${two ? ` · Leg ${l.leg} of 2` : ''} · ${l.venue === 'home' ? 'Home' : 'Away'}</span></div>
+   <div class="lm-score"><div class="lm-team">${E(US)}</div><div class="lm-num us">${half(s.a)}</div><div class="lm-dash">–</div><div class="lm-num">${half(s.b)}</div><div class="lm-team r">${E(t.opponent)}</div></div>
+   <div class="lm-sub">${sub.join(' · ')}</div>
+   <div class="lm-games">${gameRows(l)}</div>
+   <div class="lm-upd"><span>${LIVE_API ? `Updated ${new Date().toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })} · refreshes every 30 seconds` : 'Example match shown in this preview'}</span><a href="#results" data-ic-open>All interclub results ›</a></div></div>`;
+}
+function renderLive() {
+  const el = document.getElementById('live-match'); if (!el) return;
+  const out = [];
+  for (const t of TIES) for (const l of t.legs) {
+    if (l.status === 'live') out.push(scoreboard(t, l, 'live'));
+    else if (l.status === 'finished' && l.date === today()) out.push(scoreboard(t, l, 'final'));
+  }
+  el.innerHTML = out.join('');
+}
+function renderList() {
+  const el = document.getElementById('ic-list'); if (!el) return;
+  if (!TIES.length) { el.innerHTML = `<div class="card"><div class="eb">Interclub</div><h2 class="pg">No matches yet</h2><p style="margin:.5em 0 0">When a captain sets up a match it appears here, and it shows live on the Welcome page while it's being played.</p></div>`; return; }
+  el.innerHTML = (LIVE_API ? '' : '<div class="demo">Preview: this is an example match. Real matches appear once captains set them up in the live app.</div>') + TIES.map(t => {
+    const two = t.legs.length > 1, ag = aggregate(t);
+    const legs = t.legs.map(l => {
+      const s = legScore(l);
+      const res = l.status === 'upcoming' ? '<span class="res">Upcoming</span>'
+        : `<span class="res ${l.status === 'finished' ? (s.a > s.b ? 'w' : s.a < s.b ? 'l' : '') : ''}">${l.status === 'live' ? 'Live ' : s.a > s.b ? 'Won ' : s.a < s.b ? 'Lost ' : 'Halved '}${half(s.a)}–${half(s.b)}</span>`;
+      return `<div class="ic-leg"><span>${two ? `<b>Leg ${l.leg}</b> · ` : ''}${l.venue === 'home' ? 'Home' : 'Away'} · ${E(fmtDate(l.date))}</span>${res}</div>${l.games.length && l.status !== 'upcoming' ? `<details><summary>Show games</summary>${gameRows(l)}</details>` : ''}`;
+    }).join('');
+    return `<div class="card ic"><div class="eb">${E(t.competition || 'Interclub match')}</div><h3>${E(US)} v ${E(t.opponent)}</h3>${legs}${two && t.legs.every(l => l.status !== 'upcoming') ? `<p class="agg">Aggregate: <b>${E(US)} ${half(ag.a)}–${half(ag.b)} ${E(t.opponent)}</b></p>` : ''}</div>`;
+  }).join('');
+}
+async function refresh() {
+  try { TIES = await IC.list(); TIES.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); lastLoad = Date.now(); } catch (e) { /* keep last copy */ }
+  renderLive(); renderList(); if (cap.view === 'list') renderCap();
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-ic-open]'); if (a) { setTimeout(() => document.getElementById('t-ic')?.click(), 0); } });
+const anyLive = () => TIES.some(t => t.legs.some(l => l.status === 'live'));
+setInterval(() => { if (document.visibilityState === 'visible' && (anyLive() || Date.now() - lastLoad > 180000)) refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastLoad > 30000) refresh(); });
+
+// ---------- captain area ----------
+const cap = { view: 'list', authed: !!capCode(), tieId: null, leg: 0, draft: null, msg: '', saving: '' };
+const blankGame = (format, i) => ({ id: 'g' + (i + 1), format, players: format === 'singles' ? [''] : ['', ''], history: [], result: null });
+function newDraft() {
+  return { id: newId(), opponent: '', competition: '', createdAt: Date.now(), legs: [{ leg: 1, venue: 'home', date: today(), status: 'upcoming', games: [0, 1, 2, 3, 4].map(i => blankGame('singles', i)) }] };
+}
+const capEl = () => document.getElementById('cap');
+function renderCap() {
+  const el = capEl(); if (!el) return;
+  const demo = LIVE_API ? '' : '<div class="demo">Preview: try the captain area freely. Nothing is saved here; in the live app captains log in with the club’s captain code.</div>';
+  if (!cap.authed) {
+    el.innerHTML = demo + `<div class="card"><div class="eb">Captain area</div><h2 class="pg">Captain login</h2><p style="margin:.5em 0 0">Set up interclub matches and enter live scores. Ask the club for the captain code.</p>
+     <form id="cap-login"><label for="cap-code">Captain code</label><input id="cap-code" type="password" autocomplete="current-password" required>
+     <div class="acts"><button class="btn" type="submit">Log in</button></div><p class="cnote" id="cap-msg" role="alert">${E(cap.msg)}</p></form></div>`;
+    return;
+  }
+  if (cap.view === 'form') return renderForm(el, demo);
+  if (cap.view === 'score') return renderScore(el, demo);
+  el.innerHTML = demo + `<div class="card"><div class="eb">Captain area</div><h2 class="pg">Interclub matches</h2>
+    <div class="acts"><button class="btn" data-act="new">New match</button><button class="btn alt sm" data-act="logout">Log out</button></div></div>` +
+    (TIES.length ? TIES.map(t => `<div class="card"><div class="eb">${E(t.competition || 'Interclub match')}</div><h3 style="font-size:22px">${E(US)} v ${E(t.opponent)}</h3>
+      ${t.legs.map((l, i) => { const s = legScore(l); return `<div class="ic-leg"><span>${t.legs.length > 1 ? `<b>Leg ${l.leg}</b> · ` : ''}${l.venue === 'home' ? 'Home' : 'Away'} · ${E(fmtDate(l.date))} · <b>${l.status === 'live' ? 'Live' : l.status === 'finished' ? 'Finished' : 'Not started'}</b> ${l.status !== 'upcoming' ? `${half(s.a)}–${half(s.b)}` : ''}</span><button class="btn sm ${l.status === 'live' ? 'red' : ''}" data-act="score" data-id="${E(t.id)}" data-leg="${i}">${l.status === 'live' ? 'Score now' : 'Open'}</button></div>`; }).join('')}
+      <div class="acts"><button class="btn alt sm" data-act="edit" data-id="${E(t.id)}">Edit match &amp; line-ups</button><button class="btn alt sm" data-act="del" data-id="${E(t.id)}">Delete</button></div></div>`).join('')
+      : '<p class="cnote">No matches yet. Tap “New match” to set one up.</p>');
+}
+function legEditor(l, li, two) {
+  return `<div class="card"><div class="eb">${two ? `Leg ${li + 1}` : 'Match'}</div>
+   <div class="row2"><div><label>Venue</label><select data-f="venue" data-leg="${li}"><option value="home"${l.venue === 'home' ? ' selected' : ''}>Home (Mount Temple)</option><option value="away"${l.venue === 'away' ? ' selected' : ''}>Away</option></select></div>
+   <div><label>Date</label><input type="date" data-f="date" data-leg="${li}" value="${E(l.date)}"></div></div>
+   <label>Our line-up (opposition names aren’t needed)</label>
+   ${l.games.map((g, gi) => `<div class="gl"><span class="n">${gi + 1}</span><select data-f="format" data-leg="${li}" data-g="${gi}" aria-label="Game ${gi + 1} format">${Object.entries(FMT).map(([k, v]) => `<option value="${k}"${g.format === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+     <input type="text" data-f="p0" data-leg="${li}" data-g="${gi}" value="${E(g.players[0])}" placeholder="Player" aria-label="Game ${gi + 1} player">
+     ${g.format === 'singles' ? '<span></span>' : `<input type="text" data-f="p1" data-leg="${li}" data-g="${gi}" value="${E(g.players[1] || '')}" placeholder="Partner" aria-label="Game ${gi + 1} partner">`}
+     <button class="x" type="button" data-act="rmgame" data-leg="${li}" data-g="${gi}" aria-label="Remove game ${gi + 1}">×</button></div>`).join('')}
+   <div class="acts"><button class="btn alt sm" type="button" data-act="addgame" data-leg="${li}">Add game</button>${li === 1 ? '<button class="btn alt sm" type="button" data-act="copylegs">Copy line-up from leg 1</button>' : ''}</div></div>`;
+}
+function renderForm(el, demo) {
+  const d = cap.draft, two = d.legs.length > 1;
+  el.innerHTML = demo + `<div class="card"><div class="eb">${TIES.some(t => t.id === d.id) ? 'Edit match' : 'New match'}</div>
+    <div class="row2"><div><label for="f-opp">Opposing club</label><input id="f-opp" type="text" data-f="opponent" value="${E(d.opponent)}" placeholder="e.g. Athlone GC" required></div>
+    <div><label for="f-comp">Competition</label><input id="f-comp" type="text" data-f="competition" value="${E(d.competition)}" placeholder="e.g. Jimmy Bruen Shield"></div></div>
+    <label><input type="checkbox" data-f="twolegs"${two ? ' checked' : ''}> Played over two legs (home and away)</label></div>
+    ${d.legs.map((l, i) => legEditor(l, i, two)).join('')}
+    <div class="acts"><button class="btn" data-act="savematch">Save match</button><button class="btn alt" data-act="cancel">Cancel</button></div><p class="cnote" role="alert">${E(cap.msg)}</p>`;
+}
+function renderScore(el, demo) {
+  const t = TIES.find(x => x.id === cap.tieId); if (!t) { cap.view = 'list'; return renderCap(); }
+  const l = t.legs[cap.leg];
+  const ctl = l.status === 'upcoming' ? '<button class="btn grn" data-act="golive">Start match (show live)</button>'
+    : l.status === 'live' ? '<button class="btn alt sm" data-act="finish">Finish match</button>' : '<button class="btn alt sm" data-act="golive">Reopen match</button>';
+  el.innerHTML = demo + `<div class="acts" style="margin:0 0 10px"><button class="btn alt sm" data-act="back">‹ All matches</button><span class="saved ${cap.saving.startsWith('!') ? 'err' : ''}" role="status">${E(cap.saving.replace(/^!/, ''))}</span></div>
+   ${scoreboard(t, l, l.status === 'live' ? 'live' : 'final').replace('class="lm-upd"', 'class="lm-upd" hidden')}
+   <div class="acts" style="margin-top:0">${ctl}</div>
+   ${l.status === 'upcoming' ? '<p class="cnote">Press “Start match” when the first game tees off. The scoreboard then appears at the top of the Welcome page for everyone.</p>' : ''}
+   ${l.games.map((g, gi) => { const s = gs(g); const done = s.done; return `<div class="sc"><div class="sc-h"><span class="who">${gi + 1}. ${who(g)}<small>${FMT[g.format]}</small></span><span class="st ${s.cls}">${E(s.text)}</span></div>
+     <div class="sc-b"><button class="w" data-act="hole" data-v="W" data-g="${gi}"${done || l.status === 'upcoming' ? ' disabled' : ''}>We won hole</button><button class="h" data-act="hole" data-v="H" data-g="${gi}"${done || l.status === 'upcoming' ? ' disabled' : ''}>Halved</button><button class="l" data-act="hole" data-v="L" data-g="${gi}"${done || l.status === 'upcoming' ? ' disabled' : ''}>We lost hole</button></div>
+     <div class="sc-f"><button data-act="undo" data-g="${gi}"${(g.history.length || g.result) ? '' : ' disabled'}>Undo</button><span>Set result:</span>${['won', 'halved', 'lost'].map(r => `<button data-act="setres" data-v="${r}" data-g="${gi}" aria-pressed="${g.result === r}">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</div></div>`; }).join('')}
+   <p class="cnote" style="margin-top:12px">Tap after every hole. The game closes itself when it’s decided (e.g. Won 3&amp;2). Use “Set result” for a concession or extra holes.</p>`;
+}
+let saveChain = Promise.resolve();
+function persist(t) {
+  cap.saving = 'Saving…'; if (cap.view === 'score') renderCap();
+  saveChain = saveChain.then(() => IC.save(JSON.parse(JSON.stringify(t)))).then(saved => {
+    const i = TIES.findIndex(x => x.id === t.id); if (saved && i >= 0) TIES[i].updatedAt = saved.updatedAt;
+    cap.saving = 'Saved ✓'; if (cap.view === 'score') renderCap(); renderLive(); renderList();
+  }).catch(err => { cap.saving = '!' + (err.message || 'Not saved'); cap.authed = !!capCode() || !LIVE_API; renderCap(); });
+  return saveChain;
+}
+function readForm() {
+  const d = cap.draft, el = capEl();
+  el.querySelectorAll('[data-f]').forEach(inp => {
+    const f = inp.dataset.f, li = +inp.dataset.leg, gi = +inp.dataset.g;
+    if (f === 'opponent' || f === 'competition') d[f] = inp.value;
+    else if (f === 'venue' || f === 'date') d.legs[li][f] = inp.value;
+    else if (f === 'p0' || f === 'p1') d.legs[li].games[gi].players[f === 'p0' ? 0 : 1] = inp.value;
+  });
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#cap') || !cap.draft) return;
+  if (t.dataset.f === 'format') { readForm(); const g = cap.draft.legs[+t.dataset.leg].games[+t.dataset.g]; g.format = t.value; g.players = t.value === 'singles' ? [g.players[0] || ''] : [g.players[0] || '', g.players[1] || '']; renderCap(); }
+  if (t.dataset.f === 'twolegs') { readForm(); const d = cap.draft; if (t.checked && d.legs.length === 1) { const l1 = d.legs[0]; d.legs.push({ leg: 2, venue: l1.venue === 'home' ? 'away' : 'home', date: '', status: 'upcoming', games: l1.games.map(g => ({ ...g, players: [...g.players], history: [], result: null })) }); } else if (!t.checked) d.legs = d.legs.slice(0, 1); renderCap(); }
+  if (t.dataset.f === 'venue' && cap.draft.legs.length > 1) { readForm(); const li = +t.dataset.leg, other = cap.draft.legs[1 - li]; other.venue = t.value === 'home' ? 'away' : 'home'; renderCap(); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'cap-login') return; e.preventDefault();
+  const code = document.getElementById('cap-code').value.trim(); cap.msg = 'Checking…'; renderCap();
+  let ok = false; try { ok = await IC.auth(code); } catch (err) { ok = false; }
+  if (ok) { try { sessionStorage.setItem('mt-cap', code); } catch (err) {} cap.authed = true; cap.msg = ''; await refresh(); } else { cap.msg = 'That code wasn’t recognised.'; }
+  renderCap();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#cap [data-act]'); if (!b) return;
+  const act = b.dataset.act, gi = +b.dataset.g, li = +b.dataset.leg;
+  const tie = () => TIES.find(x => x.id === cap.tieId);
+  if (act === 'logout') { try { sessionStorage.removeItem('mt-cap'); } catch (err) {} cap.authed = false; renderCap(); }
+  if (act === 'new') { cap.draft = newDraft(); cap.view = 'form'; cap.msg = ''; renderCap(); scrollTo(0, 0); }
+  if (act === 'edit') { cap.draft = JSON.parse(JSON.stringify(TIES.find(x => x.id === b.dataset.id))); cap.view = 'form'; cap.msg = ''; renderCap(); scrollTo(0, 0); }
+  if (act === 'cancel' || act === 'back') { cap.view = 'list'; cap.draft = null; cap.saving = ''; renderCap(); scrollTo(0, 0); }
+  if (act === 'addgame') { readForm(); const l = cap.draft.legs[li]; if (l.games.length < 12) l.games.push(blankGame(l.games[l.games.length - 1]?.format || 'singles', l.games.length)); renderCap(); }
+  if (act === 'rmgame') { readForm(); const l = cap.draft.legs[li]; l.games.splice(gi, 1); l.games.forEach((g, i) => g.id = 'g' + (i + 1)); renderCap(); }
+  if (act === 'copylegs') { readForm(); const d = cap.draft; d.legs[1].games = d.legs[0].games.map(g => ({ ...g, players: [...g.players], history: [], result: null })); renderCap(); }
+  if (act === 'savematch') {
+    readForm(); const d = cap.draft;
+    if (!d.opponent.trim()) { cap.msg = 'Please enter the opposing club.'; return renderCap(); }
+    if (!d.legs.every(l => l.games.length)) { cap.msg = 'Each leg needs at least one game.'; return renderCap(); }
+    cap.msg = 'Saving…'; renderCap();
+    try { const saved = await IC.save(JSON.parse(JSON.stringify(d))); const i = TIES.findIndex(x => x.id === d.id); if (i < 0) TIES.unshift(saved); else TIES[i] = saved; cap.view = 'list'; cap.draft = null; cap.msg = ''; renderCap(); renderLive(); renderList(); scrollTo(0, 0); }
+    catch (err) { cap.msg = err.message; renderCap(); }
+  }
+  if (act === 'del') {
+    const t = TIES.find(x => x.id === b.dataset.id);
+    if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Tap again to delete'; return; }
+    try { await IC.del(t.id); TIES = TIES.filter(x => x.id !== t.id); renderCap(); renderLive(); renderList(); } catch (err) { cap.msg = err.message; renderCap(); }
+  }
+  if (act === 'score') { cap.tieId = b.dataset.id; cap.leg = li; cap.view = 'score'; cap.saving = ''; renderCap(); scrollTo(0, 0); }
+  const t = tie(); if (!t || cap.view !== 'score') return;
+  const l = t.legs[cap.leg];
+  if (act === 'golive') { l.status = 'live'; if (!l.date) l.date = today(); persist(t); }
+  if (act === 'finish') { l.status = 'finished'; persist(t); }
+  if (act === 'hole') { const g = l.games[gi]; if (!gs(g).done && g.history.length < HOLES) { g.history.push(b.dataset.v); persist(t); } }
+  if (act === 'undo') { const g = l.games[gi]; if (g.result) g.result = null; else g.history.pop(); persist(t); }
+  if (act === 'setres') { const g = l.games[gi]; g.result = g.result === b.dataset.v ? null : b.dataset.v; persist(t); }
+  renderLive(); renderList();
+});
+refresh().then(renderCap);
+}
+</script>
+</body></html>

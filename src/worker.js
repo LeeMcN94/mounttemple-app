@@ -199,10 +199,75 @@ export async function winterLeague(env, fetchImpl = fetch, teams = TEAMS) {
   return { meta: { front: frontName, back: backName, asAt, declareDate: list.declareDate || "" }, teams: outTeams, free };
 }
 
+// ---------------------------------------------------------------------------
+// Interclub matches (live match scoring). Stored in Cloudflare D1 (binding DB).
+// Anyone can read; only a captain with CAPTAIN_CODE (a Cloudflare secret) can create, score or delete.
+// Opposition player names are never stored: only our players and the opposing club's name.
+// ---------------------------------------------------------------------------
+const FORMATS = new Set(["singles", "fourball", "foursomes"]);
+const LEG_STATUS = new Set(["upcoming", "live", "finished"]);
+const RESULTS = new Set(["won", "halved", "lost"]);
+const str = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+
+export function validateTie(t, id) {
+  if (!t || typeof t !== "object") throw new Error("Match details missing.");
+  const opponent = str(t.opponent, 60);
+  if (!opponent) throw new Error("Opposing club is required.");
+  const legsIn = Array.isArray(t.legs) ? t.legs.slice(0, 2) : [];
+  if (!legsIn.length) throw new Error("A match needs at least one leg.");
+  const legs = legsIn.map((l, i) => {
+    const gamesIn = Array.isArray(l.games) ? l.games.slice(0, 12) : [];
+    const games = gamesIn.map((g, j) => {
+      const format = FORMATS.has(g.format) ? g.format : "singles";
+      const nPlayers = format === "singles" ? 1 : 2;
+      const players = (Array.isArray(g.players) ? g.players : []).slice(0, nPlayers).map((p) => str(p, 40));
+      while (players.length < nPlayers) players.push("");
+      const history = (Array.isArray(g.history) ? g.history : []).filter((h) => h === "W" || h === "H" || h === "L").slice(0, 18);
+      return { id: str(g.id, 20) || `g${j + 1}`, format, players, history, result: RESULTS.has(g.result) ? g.result : null };
+    });
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(l.date || "") ? l.date : "";
+    return { leg: i + 1, venue: l.venue === "away" ? "away" : "home", date, status: LEG_STATUS.has(l.status) ? l.status : "upcoming", games };
+  });
+  return { id, opponent, competition: str(t.competition, 60), legs, createdAt: Number(t.createdAt) || Date.now(), updatedAt: Date.now() };
+}
+
+function sameCode(a, b) {
+  a = String(a || ""); b = String(b || "");
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+export async function interclub(request, env, url) {
+  if (!env.DB) return json(env, 503, { error: "Match database not connected." });
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ties (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
+  const rest = url.pathname.replace(/^\/api\/interclub\/?/, "");
+  if (request.method === "GET" && rest === "") {
+    const { results } = await env.DB.prepare("SELECT data FROM ties ORDER BY updated DESC LIMIT 60").all();
+    return new Response(JSON.stringify({ ties: results.map((r) => JSON.parse(r.data)), at: Date.now() }), { headers: cors(env, { "Cache-Control": "no-store" }) });
+  }
+  if (!env.CAPTAIN_CODE) return json(env, 503, { error: "Captain access not set up yet." });
+  if (!sameCode(request.headers.get("X-Captain-Code"), env.CAPTAIN_CODE)) return json(env, 401, { error: "Captain code not recognised." });
+  if (request.method === "POST" && rest === "auth") return json(env, 200, { ok: true });
+  if (!/^[a-z0-9-]{6,40}$/.test(rest)) return json(env, 404, { error: "Unknown match." });
+  if (request.method === "PUT") {
+    let tie;
+    try { tie = validateTie(await request.json(), rest); } catch (e) { return json(env, 400, { error: e.message }); }
+    await env.DB.prepare("INSERT INTO ties (id, data, updated) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = ?2, updated = ?3").bind(rest, JSON.stringify(tie), tie.updatedAt).run();
+    return json(env, 200, { tie });
+  }
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM ties WHERE id = ?1").bind(rest).run();
+    return json(env, 200, { ok: true });
+  }
+  return json(env, 405, { error: "Not allowed." });
+}
+
 function cors(env, extra = {}) {
   return {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
-    "Access-Control-Allow-Headers": "X-App-Code",
+    "Access-Control-Allow-Headers": "X-App-Code, X-Captain-Code, Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     "Content-Type": "application/json; charset=utf-8",
     ...extra,
   };
@@ -213,6 +278,10 @@ const json = (env, status, body) => new Response(JSON.stringify(body), { status,
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(env) });
+    const url0 = new URL(request.url);
+    if (url0.pathname === "/api/interclub" || url0.pathname.startsWith("/api/interclub/")) {
+      try { return await interclub(request, env, url0); } catch (e) { return json(env, 500, { error: "Match service error." }); }
+    }
     if (request.method !== "GET") return json(env, 405, { error: "Only GET is allowed." });
     if (!env.MSB_CWID || !env.MSB_SECRET_KEY) return json(env, 503, { error: "Server not set up yet: add MSB_CWID and MSB_SECRET_KEY." });
     if (env.APP_ACCESS_CODE && request.headers.get("X-App-Code") !== env.APP_ACCESS_CODE) {

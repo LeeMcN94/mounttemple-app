@@ -7,6 +7,12 @@ The members' app (Welcome, Results, Forecast, Course, Social) and its results se
 - `src/teams.js` holds the Winter League teams of three. Edit this when teams change.
 - Live address: https://app.mounttemplegolf.workers.dev
 
+## Interclub live matches
+Captains open **☰ → Captain area**, log in with the captain code, set up a match (opposing club, competition, one or two legs, our line-up for singles, fourball or foursomes) and score it hole by hole. While a leg is live, the scoreboard shows at the top of the Welcome page and refreshes every 30 seconds. Results are kept under **Results → Interclub**.
+- Matches are stored in the Cloudflare D1 database `mounttemple` (binding `DB`, table `ties`).
+- Opposition player names are never stored. Only the opposing club's name is kept.
+- The captain code is the Cloudflare secret `CAPTAIN_CODE`. Change it in the dashboard (app → Settings → Variables and Secrets) to lock out old codes.
+
 ## Deploying
 Cloudflare builds and deploys automatically on every push to `main` (Workers Builds, connected to this repository). To deploy by hand, run `npm install`, then `npx wrangler deploy`.
 
