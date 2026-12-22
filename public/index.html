@@ -50,7 +50,7 @@ a{color:var(--g2)}
  <div class="hr"><h1 class="lg"><svg role="img" aria-label="Mount Temple Golf Course"><use href="#logo"/></svg></h1>
  <button class="secchip" id="sec-chip" aria-label="Section: Men's. Change it in settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="sec-t">Men's</span></button>
  <button class="circ" id="menu-b" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div>
- <div id="menu" hidden><button id="open-set">Settings</button><a href="#captain">Captain area</a><a href="#home">Welcome</a><a href="#results">Results</a><a href="#today">Forecast</a><a href="#social">Contact the club</a><a href="https://www.instagram.com/mounttemplegolf/">Instagram</a><a href="https://www.facebook.com/mounttemplegolf">Facebook</a><a href="https://www.brsgolf.com/mounttemple/members_home.php">Book a tee time</a><a href="https://www.mounttemplegolfclub.com/">Club website</a></div>
+ <div id="menu" hidden><button id="open-set">Settings</button><a href="#admin">Admin area</a><a href="#home">Welcome</a><a href="#results">Results</a><a href="#today">Forecast</a><a href="#social">Contact the club</a><a href="https://www.instagram.com/mounttemplegolf/">Instagram</a><a href="https://www.facebook.com/mounttemplegolf">Facebook</a><a href="https://www.brsgolf.com/mounttemple/members_home.php">Book a tee time</a><a href="https://www.mounttemplegolfclub.com/">Club website</a></div>
  
 </div></header>
 <div class="band" id="band">Men's section</div>
@@ -259,7 +259,7 @@ details.team>summary::-webkit-details-marker{display:none}
   <div id="free"></div>
  </div>
 </section>
-<section class="view" id="v-captain"><div id="cap"></div></section>
+<section class="view" id="v-admin"><div id="cap"></div></section>
 </main>
 <div id="sheet2" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="set-h"><div class="top"><h3 id="set-h">Settings</h3><button class="x" id="set-x" aria-label="Close">×</button></div>
 <div class="eb" style="margin-top:16px">Section</div><p class="mut small" style="margin:4px 0 0">Choose which competitions, results and leaderboards you see.</p>
@@ -590,7 +590,7 @@ document.getElementById('live').innerHTML=`<div class="hd"><span>Winter League �
 const tabs=[['t-res','p-res'],['t-wl','p-wl'],['t-ic','p-ic']];
 for(const [t,p] of tabs)document.getElementById(t).addEventListener('click',()=>{for(const [t2,p2] of tabs){document.getElementById(t2).setAttribute('aria-selected',t2===t);document.getElementById(p2).hidden=p2!==p}});
 // main nav with hash
-const views=['home','results','today','course','social','captain'];
+const views=['home','results','today','course','social','admin'];
 function show(v){if(!views.includes(v))v='home';for(const x of views)document.getElementById('v-'+x).classList.toggle('on',x===v);for(const b of document.querySelectorAll('nav.tb button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 const go=v=>{if(location.hash==='#'+v)show(v);else location.hash=v};
 for(const b of document.querySelectorAll('nav.tb button'))b.addEventListener('click',()=>go(b.dataset.v));
@@ -758,7 +758,7 @@ const IC = {
     if (!LIVE_API) { t.updatedAt = Date.now(); const i = DEMO.findIndex(x => x.id === t.id); if (i < 0) DEMO.unshift(t); else DEMO[i] = t; return t; }
     const r = await fetch('/api/interclub/' + t.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Captain-Code': capCode() }, body: JSON.stringify(t) });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { try { sessionStorage.removeItem('mt-cap'); } catch (e) {} throw new Error('Captain code not recognised. Please log in again.'); }
+    if (r.status === 401) { try { sessionStorage.removeItem('mt-cap'); } catch (e) {} throw new Error('Admin code not recognised. Please log in again.'); }
     if (!r.ok) throw new Error(j.error || 'Couldn’t save. Check your signal and try again.');
     return j.tie;
   },
@@ -807,8 +807,8 @@ function renderLive() {
 }
 function renderList() {
   const el = document.getElementById('ic-list'); if (!el) return;
-  if (!TIES.length) { el.innerHTML = `<div class="card"><div class="eb">Interclub</div><h2 class="pg">No matches yet</h2><p style="margin:.5em 0 0">When a captain sets up a match it appears here, and it shows live on the Welcome page while it's being played.</p></div>`; return; }
-  el.innerHTML = (LIVE_API ? '' : '<div class="demo">Preview: this is an example match. Real matches appear once captains set them up in the live app.</div>') + TIES.map(t => {
+  if (!TIES.length) { el.innerHTML = `<div class="card"><div class="eb">Interclub</div><h2 class="pg">No matches yet</h2><p style="margin:.5em 0 0">When an admin sets up a match it appears here, and it shows live on the Welcome page while it's being played.</p></div>`; return; }
+  el.innerHTML = (LIVE_API ? '' : '<div class="demo">Preview: this is an example match. Real matches appear once an admin sets them up in the live app.</div>') + TIES.map(t => {
     const two = t.legs.length > 1, ag = aggregate(t);
     const legs = t.legs.map(l => {
       const s = legScore(l), hs = subScore(l.games.filter(g => (g.venue || 'home') === 'home')), as = subScore(l.games.filter(g => g.venue === 'away'));
@@ -839,16 +839,16 @@ function newDraft() {
 const capEl = () => document.getElementById('cap');
 function renderCap() {
   const el = capEl(); if (!el) return;
-  const demo = LIVE_API ? '' : '<div class="demo">Preview: try the captain area freely. Nothing is saved here; in the live app captains log in with the club’s captain code.</div>';
+  const demo = LIVE_API ? '' : '<div class="demo">Preview: try the admin area freely. Nothing is saved here; in the live app admins log in with the club’s admin code.</div>';
   if (!cap.authed) {
-    el.innerHTML = demo + `<div class="card"><div class="eb">Captain area</div><h2 class="pg">Captain login</h2><p style="margin:.5em 0 0">Set up interclub matches and enter live scores. Ask the club for the captain code.</p>
-     <form id="cap-login"><label for="cap-code">Captain code</label><input id="cap-code" type="password" autocomplete="current-password" required>
+    el.innerHTML = demo + `<div class="card"><div class="eb">Admin area</div><h2 class="pg">Admin login</h2><p style="margin:.5em 0 0">Set up interclub matches and enter live scores. Ask the club for the admin code.</p>
+     <form id="cap-login"><label for="cap-code">Admin code</label><input id="cap-code" type="password" autocomplete="current-password" required>
      <div class="acts"><button class="btn" type="submit">Log in</button></div><p class="cnote" id="cap-msg" role="alert">${E(cap.msg)}</p></form></div>`;
     return;
   }
   if (cap.view === 'form') return renderForm(el, demo);
   if (cap.view === 'score') return renderScore(el, demo);
-  el.innerHTML = demo + `<div class="card"><div class="eb">Captain area</div><h2 class="pg">Interclub matches</h2>
+  el.innerHTML = demo + `<div class="card"><div class="eb">Admin area</div><h2 class="pg">Interclub matches</h2>
     <div class="acts"><button class="btn" data-act="new">New match</button><button class="btn alt sm" data-act="logout">Log out</button></div></div>` +
     (TIES.length ? TIES.map(t => `<div class="card"><div class="eb">${E(t.competition || 'Interclub match')}</div><h3 style="font-size:22px">${E(US)} v ${E(t.opponent)}</h3>
       ${t.legs.map((l, i) => { const s = legScore(l); return `<div class="ic-leg"><span>${t.legs.length > 1 ? `<b>Leg ${l.leg}</b> · ` : ''}${E(fmtDate(l.date))} · <b>${l.status === 'live' ? 'Live' : l.status === 'finished' ? 'Finished' : 'Not started'}</b> ${l.status !== 'upcoming' ? `${half(s.a)}–${half(s.b)}` : ''}</span><button class="btn sm ${l.status === 'live' ? 'red' : ''}" data-act="score" data-id="${E(t.id)}" data-leg="${i}">${l.status === 'live' ? 'Score now' : 'Open'}</button></div>`; }).join('')}

@@ -247,8 +247,8 @@ export async function interclub(request, env, url) {
     const { results } = await env.DB.prepare("SELECT data FROM ties ORDER BY updated DESC LIMIT 60").all();
     return new Response(JSON.stringify({ ties: results.map((r) => JSON.parse(r.data)), at: Date.now() }), { headers: cors(env, { "Cache-Control": "no-store" }) });
   }
-  if (!env.CAPTAIN_CODE) return json(env, 503, { error: "Captain access not set up yet." });
-  if (!sameCode(request.headers.get("X-Captain-Code"), env.CAPTAIN_CODE)) return json(env, 401, { error: "Captain code not recognised." });
+  if (!env.CAPTAIN_CODE) return json(env, 503, { error: "Admin access not set up yet." });
+  if (!sameCode(request.headers.get("X-Captain-Code"), env.CAPTAIN_CODE)) return json(env, 401, { error: "Admin code not recognised." });
   if (request.method === "POST" && rest === "auth") return json(env, 200, { ok: true });
   if (!/^[a-z0-9-]{6,40}$/.test(rest)) return json(env, 404, { error: "Unknown match." });
   if (request.method === "PUT") {
