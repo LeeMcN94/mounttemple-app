@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { validateTie, interclub, winterLeague, displayName, getToken, resetTokenCache, TOKEN_MAX_AGE, makeToken, sanitize, buildUrl, callMsb, displayHandicap, LOGIN_ONLY, USER_AGENT } from "../src/worker.js";
+import worker, { seriesByName, validateTie, interclub, winterLeague, displayName, getToken, resetTokenCache, TOKEN_MAX_AGE, makeToken, sanitize, buildUrl, callMsb, displayHandicap, LOGIN_ONLY, USER_AGENT } from "../src/worker.js";
 import { createHmac } from "node:crypto";
 
 // 1. JWT: structure, claims and HS256 signature checked independently with Node's crypto
@@ -93,5 +93,15 @@ assert.equal((await put("wrong")).status, 401);
 assert.equal((await put("secret-code")).status, 200);
 const listed = await (await worker.fetch(new Request("https://x/api/interclub"), ienv, ctx)).json();
 assert.equal(listed.ties[0].opponent, "Athlone GC");
+
+// 11. Series by name: loose matching ("69" Qualifier finds &quot;69R&quot; Qualifer 26), handicaps stripped
+const fakeS = async (url) => { const u = new URL(url), ep = u.pathname.split("/").pop();
+  const body = ep === "competitions_bestof_list.php" ? { declareDate: "d", series: [{ seriesId: 38, name: "&quot;69R&quot; Qualifer 26", lastUpdated: "2026-12-13", numBestScores: 1 }, { seriesId: 36, name: "Winter League Front 9 2026", lastUpdated: "2026-12-21" }] }
+    : { name: "&quot;69R&quot; Qualifer 26", details: ["Best 1 Rounds Competition", "Position of competition as at Sunday, 13 December 2026"], sections: [{ title: "", players: [{ position: 1, player: { playerId: 258, name: "Maloney, Tony", handicap: "5.1" }, count: 1, bestScores: [64], total: 64 }] }] };
+  return { ok: true, status: 200, json: async () => body }; };
+const s69 = await seriesByName('"69R" Qualif', { MSB_CWID: "4277", MSB_SECRET_KEY: "k" }, fakeS);
+assert.equal(s69.found, true); assert.equal(s69.name, '"69R" Qualifer 26'); assert.equal(s69.rows[0].name, "Tony Maloney"); assert.equal(s69.asAt, "Sunday, 13 December 2026");
+assert.ok(!JSON.stringify(s69).includes("handicap"));
+assert.equal((await seriesByName("no such series", { MSB_CWID: "4277", MSB_SECRET_KEY: "k" }, fakeS)).found, false);
 
 console.log("All checks passed");

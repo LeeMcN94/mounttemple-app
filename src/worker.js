@@ -66,7 +66,7 @@ export const LOGIN_ONLY = ["handicap_list", "player_hcap_record", "player_play_r
 
 // How long each answer is reused before asking Master Scoreboard again (seconds).
 // Live leader boards refresh quickly; closed results and fixtures change only when the club publishes.
-const FRESH = { winter_league: 300, competitions_leaderboard_list: 120, competition_leaderboard: 120, fixture_list: 3600, default: 900 };
+const FRESH = { winter_league: 300, series: 300, competitions_leaderboard_list: 120, competition_leaderboard: 120, fixture_list: 3600, default: 900 };
 
 // Keys removed from every response before it reaches the app.
 const STRIP = new Set(["handicap", "nationalId", "licenceRestrictions"]);
@@ -264,6 +264,25 @@ export async function interclub(request, env, url) {
   return json(env, 405, { error: "Not allowed." });
 }
 
+// Best-of series by name (e.g. the "69R" Qualifier), for the Results tab. Names are matched loosely:
+// entities decoded, quotes and spaces ignored, case-insensitive. The most recently updated match wins.
+const normName = (s) => decodeEntities(s).toLowerCase().replace(/["'\u201c\u201d\u2018\u2019\s]/g, "");
+export async function seriesByName(query, env, fetchImpl = fetch) {
+  const q = normName(query);
+  if (!q) throw new Error("No series name given.");
+  const list = await callMsb("competitions_bestof_list", new URLSearchParams(), env, fetchImpl);
+  const hit = (list.series || []).filter((x) => normName(x.name).includes(q)).sort((a, b) => String(b.lastUpdated).localeCompare(String(a.lastUpdated)))[0];
+  if (!hit) return { found: false, query };
+  const r = await callMsb("competition_bestof_result", new URLSearchParams({ Series_ID: String(hit.seriesId) }), env, fetchImpl);
+  const asAt = ((r.details || []).find((d) => /as at /i.test(d)) || "").replace(/^.*as at /i, "");
+  const rows = (r.sections || []).flatMap((sec) => (sec.players || []).map((p) => ({
+    section: decodeEntities(sec.title || ""), position: p.position, name: displayName(p.player?.name), id: p.player?.playerId ?? null,
+    count: p.count, scores: p.bestScores || null, min: p.min ?? null, max: p.max ?? null, total: p.total,
+  })));
+  return { found: true, name: decodeEntities(r.name || hit.name).trim(), seriesId: hit.seriesId, lastUpdated: hit.lastUpdated, numBestScores: hit.numBestScores,
+    isGrossScores: !!hit.isGrossScores, details: (r.details || []).map(decodeEntities), notes: (r.notes || []).map(decodeEntities), asAt, declareDate: list.declareDate || "", rows };
+}
+
 function cors(env, extra = {}) {
   return {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
@@ -296,11 +315,17 @@ export default {
     if (LOGIN_ONLY.includes(endpoint)) {
       return json(env, 403, { error: "This needs a member login. Handicap information can only be shown to a member logged in with their own account (Master Scoreboard licence)." });
     }
-    const isLeague = endpoint === "winter_league";
-    if (!isLeague && !ALLOWED[endpoint]) return json(env, 404, { error: "Unknown data type." });
+    const isLeague = endpoint === "winter_league", isSeries = endpoint === "series";
+    if (!isLeague && !isSeries && !ALLOWED[endpoint]) return json(env, 404, { error: "Unknown data type." });
+    const seriesName = isSeries ? String(url.searchParams.get("name") || "").slice(0, 80) : "";
+    if (isSeries && !seriesName.trim()) return json(env, 400, { error: "Add ?name= with the series name." });
 
     let target;
-    try { target = isLeague ? new URL("https://cache.local/winter_league") : buildUrl(endpoint, env.MSB_CWID, url.searchParams); } catch (e) { return json(env, 400, { error: e.message }); }
+    try {
+      target = isLeague ? new URL("https://cache.local/winter_league")
+        : isSeries ? new URL(`https://cache.local/series?name=${encodeURIComponent(normName(seriesName))}`)
+        : buildUrl(endpoint, env.MSB_CWID, url.searchParams);
+    } catch (e) { return json(env, 400, { error: e.message }); }
 
     // Cache: reuse a recent answer, refresh when stale, fall back to the last good copy if Master Scoreboard is down.
     // Two layers: this server's memory (always works), then Cloudflare's cache (on custom domains).
@@ -313,7 +338,7 @@ export default {
     if (stored && (Date.now() - stored.fetchedAt) / 1000 < fresh) return json(env, 200, { ...stored, cached: true });
 
     try {
-      const data = isLeague ? await winterLeague(env) : await callMsb(endpoint, url.searchParams, env);
+      const data = isLeague ? await winterLeague(env) : isSeries ? await seriesByName(seriesName, env) : await callMsb(endpoint, url.searchParams, env);
       stored = { source: "Master Scoreboard", endpoint, fetchedAt: Date.now(), data };
       MEMO.set(cacheKeyStr, stored);
       if (cache) ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(stored), { headers: { "Cache-Control": "max-age=604800" } })).catch(() => {}));
