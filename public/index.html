@@ -484,11 +484,10 @@ details.team[open] .exp .lbl::after{content:""}
 .mode button{flex:1;min-width:120px;min-height:48px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--ink);line-height:1.2}
 .mode button small{display:block;font-weight:500;font-size:11.5px;color:var(--mut)}
 .mode button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}.mode button[aria-pressed=true] small{color:#c5cfe0}
-.sp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
-.sp [data-sf=dir]{grid-column:1/-1}
+.sp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.9fr);gap:8px;align-items:end;margin-top:10px}
+.sp label{display:block;margin:0}.sp label>span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
 .sc-h{align-items:flex-start}.sc-h .who{min-width:0}.sc-h .st{flex:none}
 .sp select{width:100%;font:inherit;font-size:16px;min-height:48px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-.sp span{font-size:13px;color:var(--mut)}
 .sp .btn{grid-column:1/-1;min-height:46px}
 .sp-msg:empty{display:none}.sp-msg{color:var(--red)!important;font-weight:600}
 </style>
@@ -883,12 +882,13 @@ function renderForm(el, demo) {
     <div class="acts"><button class="btn" data-act="savematch">Save match</button><button class="btn alt" data-act="cancel">Cancel</button></div><p class="cnote" role="alert">${E(cap.msg)}</p>`;
 }
 function snapForm(g, gi, s, off) {
-  const dir = s.thru === 0 ? 'as' : s.diff > 0 ? 'up' : s.diff < 0 ? 'dn' : 'as', n = Math.max(1, Math.abs(s.diff)), thru = Math.max(1, s.thru);
+  const n = Math.abs(s.diff), dir = n === 0 ? 'as' : s.diff > 0 ? 'up' : 'dn', thru = Math.max(1, s.thru);
   const opt = (v, cur, lab) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${lab}</option>`;
-  return `<div class="sp"><select data-sf="dir" aria-label="Game ${gi + 1}: who leads"${off ? ' disabled' : ''}>${opt('up', dir, 'Mount Temple are up')}${opt('as', dir, 'All square')}${opt('dn', dir, 'Mount Temple are down')}</select>
-    <select data-sf="n" aria-label="Game ${gi + 1}: holes up or down"${off || dir === 'as' ? ' disabled' : ''}>${Array.from({ length: 10 }, (_, i) => opt(i + 1, n, `${i + 1}`)).join('')}</select>
-    <span>holes, thru</span><select data-sf="thru" aria-label="Game ${gi + 1}: holes played"${off ? ' disabled' : ''}>${Array.from({ length: 18 }, (_, i) => opt(i + 1, thru, `${i + 1}`)).join('')}</select>
-    <button class="btn sm" data-act="snapset" data-g="${gi}"${off ? ' disabled' : ''}>Update</button></div><p class="cnote sp-msg" data-msg="${gi}"></p>`;
+  const dis = off ? ' disabled' : '';
+  return `<div class="sp"><label><span>Score</span><select data-sf="n" aria-label="Game ${gi + 1}: holes up or down"${dis}>${Array.from({ length: 11 }, (_, i) => opt(i, n, String(i))).join('')}</select></label>
+    <label><span>&nbsp;</span><select data-sf="dir" aria-label="Game ${gi + 1}: up, down or all square"${dis}>${opt('up', dir, 'Up')}${opt('dn', dir, 'Down')}${opt('as', dir, 'All square')}</select></label>
+    <label><span>Thru</span><select data-sf="thru" aria-label="Game ${gi + 1}: holes played"${dis}>${Array.from({ length: 18 }, (_, i) => opt(i + 1, thru, String(i + 1))).join('')}</select></label>
+    <button class="btn sm" data-act="snapset" data-g="${gi}"${dis}>Update</button></div><p class="cnote sp-msg" data-msg="${gi}"></p>`;
 }
 function renderScore(el, demo) {
   const t = TIES.find(x => x.id === cap.tieId); if (!t) { cap.view = 'list'; return renderCap(); }
@@ -904,7 +904,7 @@ function renderScore(el, demo) {
      return `<div class="vh2" style="margin-top:16px">${venueLabel(v, t)} <span style="float:right">${half(ss.a)}–${half(ss.b)}</span></div>` + rows.map(([g, gi], k) => { const s = gs(g); const done = s.done; return `<div class="icsc"><div class="sc-h"><span class="who">${k + 1}. ${who(g)}<small>${FMT[g.format]}</small></span><span class="st ${s.cls}">${E(s.text)}</span></div>
      ${capMode() === 'snap' ? snapForm(g, gi, s, l.status === 'upcoming') : `<div class="sc-b"><button class="w" data-act="hole" data-v="W" data-g="${gi}"${done || l.status === 'upcoming' ? ' disabled' : ''}>We won hole</button><button class="h" data-act="hole" data-v="H" data-g="${gi}"${done || l.status === 'upcoming' ? ' disabled' : ''}>Halved</button><button class="l" data-act="hole" data-v="L" data-g="${gi}"${done || l.status === 'upcoming' ? ' disabled' : ''}>We lost hole</button></div>`}
      <div class="sc-f"><button data-act="undo" data-g="${gi}"${(g.history.length || g.result) ? '' : ' disabled'}>Undo</button><span>Set result:</span>${['won', 'halved', 'lost'].map(r => `<button data-act="setres" data-v="${r}" data-g="${gi}" aria-pressed="${g.result === r}">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</div></div>`; }).join(''); }).join('')}
-   <p class="cnote" style="margin-top:12px">${capMode() === 'snap' ? 'Spectator mode: enter the latest score you have (e.g. Mount Temple 2 up thru 11) and tap Update. You can switch to Player mode at any time and carry on hole by hole.' : 'Player mode: tap after every hole.'} A game closes itself when it’s decided (e.g. Won 3&amp;2). Use “Set result” for a concession or extra holes.</p>`;
+   <p class="cnote" style="margin-top:12px">${capMode() === 'snap' ? 'Spectator mode: pick the score, then up, down or all square, and how many holes played (e.g. 2 Up thru 11), then tap Update. Scores are always from Mount Temple’s side. You can switch to Player mode at any time and carry on hole by hole.' : 'Player mode: tap after every hole.'} A game closes itself when it’s decided (e.g. Won 3&amp;2). Use “Set result” for a concession or extra holes.</p>`;
 }
 let saveChain = Promise.resolve();
 function persist(t) {
@@ -928,7 +928,12 @@ document.addEventListener('change', e => {
   const t = e.target; if (!t.closest || !t.closest('#cap') || !cap.draft) return;
   if (t.dataset.f === 'format') { readForm(); const g = cap.draft.legs[+t.dataset.leg].games[+t.dataset.g]; g.format = t.value; g.players = t.value === 'singles' ? [g.players[0] || ''] : [g.players[0] || '', g.players[1] || '']; renderCap(); }
 });
-document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.sf === 'dir') { const n = t.closest('.sp').querySelector('[data-sf=n]'); n.disabled = t.value === 'as'; } });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.sf) return;
+  const sp = t.closest('.sp'), n = sp.querySelector('[data-sf=n]'), dir = sp.querySelector('[data-sf=dir]');
+  if (t.dataset.sf === 'n') { if (n.value === '0') dir.value = 'as'; else if (dir.value === 'as') dir.value = 'up'; }
+  if (t.dataset.sf === 'dir') { if (dir.value === 'as') n.value = '0'; else if (n.value === '0') n.value = '1'; }
+});
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'cap-login') return; e.preventDefault();
   const code = document.getElementById('cap-code').value.trim(); cap.msg = 'Checking…'; renderCap();
@@ -967,7 +972,8 @@ document.addEventListener('click', async e => {
   if (act === 'finish') { l.status = 'finished'; persist(t); }
   if (act === 'hole') { const g = l.games[gi]; if (!gs(g).done && g.history.length < HOLES) { g.history.push(b.dataset.v); persist(t); } }
   if (act === 'snapset') {
-    const card = b.closest('.icsc'), dir = card.querySelector('[data-sf=dir]').value, n = +card.querySelector('[data-sf=n]').value, thru = +card.querySelector('[data-sf=thru]').value;
+    const card = b.closest('.icsc'), n = +card.querySelector('[data-sf=n]').value, thru = +card.querySelector('[data-sf=thru]').value;
+    const dir = n === 0 ? 'as' : card.querySelector('[data-sf=dir]').value === 'as' ? 'up' : card.querySelector('[data-sf=dir]').value;
     const diff = dir === 'as' ? 0 : n, msg = card.querySelector('.sp-msg');
     if (diff > thru) { msg.textContent = `Can't be ${diff} ${dir === 'up' ? 'up' : 'down'} after only ${thru} hole${thru === 1 ? '' : 's'}.`; return; }
     if (diff > 20 - thru) { msg.textContent = `That match would already have finished. Check the score, or use Set result.`; return; }
