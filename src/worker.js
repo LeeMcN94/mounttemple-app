@@ -1,0 +1,256 @@
+// Mount Temple Golf Club app: results server (Cloudflare Worker)
+//
+// Fetches data from the Master Scoreboard API for the club app, following
+// HandicapMaster's "Master Scoreboard Application Programming Interface" v14.
+// Every licence rule from that guide is enforced here, so the app cannot
+// break them by accident. See RULES below and README.md.
+//
+// Settings (Cloudflare dashboard -> Worker -> Settings -> Variables):
+//   MSB_CWID         Club Web ID, 4277 for Mount Temple
+//   MSB_SECRET_KEY   Secret Key supplied by HandicapMaster (add as an encrypted SECRET, never in code)
+//   ALLOWED_ORIGIN   The app's web address, e.g. https://app.mounttemplegolfclub.com
+//   APP_ACCESS_CODE  Optional. If set, the app must send this code (header X-App-Code)
+//                    so only members with the club code can load results.
+
+import { TEAMS } from "./teams.js";
+
+export const USER_AGENT = "Mount Temple Golf Club App";
+// Master Scoreboard "Series & Eclectics" names used for the Winter League (override with settings WL_FRONT / WL_BACK).
+export const WL_FRONT = "Winter League Front 9 2026";
+export const WL_BACK = "Winter League Back 9 2026";
+const BASE = "https://www.masterscoreboard.co.uk/api/public/v1/";
+
+// RULES (from the API guide)
+// 1. Auth (section 3): a JWT, HS256, with aud "msb-api", iss = Club Web ID and iat = now,
+//    signed with the Secret Key and sent as "Authorization: Bearer <token>".
+//    HandicapMaster (Shaun O'Donnell, 22 Dec 2026): "the token should be regenerated at least
+//    every 30 seconds to avoid timeouts". getToken() never uses a token older than
+//    TOKEN_MAX_AGE (20 seconds, a safe margin), and a call that is refused gets one retry
+//    with a brand-new token.
+// 2. Every request carries a User-Agent header naming the app/club (section 3, change log v9 and v12).
+// 3. WHS Handicap Indexes may not be shown on ANY screen unless the player is logged in with
+//    their own login and password (section 1). The app has no member login, so every
+//    "handicap" field is removed before data reaches the app.
+// 4. APIs marked "restricted licencing" (handicap list, handicap record) and the per-member
+//    APIs are not served at all until a member login exists (see LOGIN_ONLY).
+// 5. "licenceRestrictions" text is "not for publication" (sections 5 and 7), so it is removed.
+// 6. When member logins are added later, a plus index must show as "+2.1" (never "-2.1"), and
+//    any "mandatoryNotice" must show above a handicap list or below a handicap record.
+//    displayHandicap() below keeps the API's display format.
+// Privacy (not an API rule): nationalId (the Golf Ireland member number) is removed too.
+
+// Endpoints the app may call, with the parameters each accepts.
+export const ALLOWED = {
+  competitions_closed_list: ["Count", "Offset", "Gender", "Date"],
+  competition_closed_result: ["Comp_ID", "ReportID"],
+  competition_closed_scores: ["Comp_ID"],
+  competitions_leaderboard_list: [],
+  competition_leaderboard: ["Comp_ID", "Division", "Gross"],
+  fixture_list: [],
+  competition_start_sheet: ["Comp_ID"],
+  competitions_bestof_list: [],
+  competition_bestof_result: ["Series_ID"],
+  competitions_matchplay_list: [],
+  competition_matchplay_draw: ["Comp_ID"],
+  ordersofmerit_list: [],
+  orderofmerit: ["Series_ID"],
+  eclectics_list: [],
+  eclectic_result: ["Eclectic_ID"],
+  eclectic_analysis: ["Eclectic_ID"],
+  good_scoring_reports_list: [],
+  good_scoring_report: ["Report_ID"],
+};
+
+// Restricted or per-member endpoints: refused until the app has member logins.
+export const LOGIN_ONLY = ["handicap_list", "player_hcap_record", "player_play_record", "player_scores"];
+
+// How long each answer is reused before asking Master Scoreboard again (seconds).
+// Live leader boards refresh quickly; closed results and fixtures change only when the club publishes.
+const FRESH = { winter_league: 900, competitions_leaderboard_list: 120, competition_leaderboard: 120, fixture_list: 3600, default: 900 };
+
+// Keys removed from every response before it reaches the app.
+const STRIP = new Set(["handicap", "nationalId", "licenceRestrictions"]);
+
+export function sanitize(value) {
+  if (Array.isArray(value)) return value.map(sanitize);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) if (!STRIP.has(k)) out[k] = sanitize(v);
+    return out;
+  }
+  return value;
+}
+
+// For later, when member logins exist: keep the WHS display format ("+2.1" for plus indexes).
+export function displayHandicap(h) {
+  if (h === undefined || h === null || h === "") return "";
+  const s = String(h).trim();
+  if (s === "-" || s === "Away") return s;
+  if (s.startsWith("-")) return "+" + s.slice(1); // defensive: never show a plus index with a minus sign
+  return s;
+}
+
+const b64url = (bytes) => {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const enc = new TextEncoder();
+
+export async function makeToken(cwid, secret, now = Math.floor(Date.now() / 1000)) {
+  const header = b64url(enc.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = b64url(enc.encode(JSON.stringify({ aud: "msb-api", iss: String(cwid), iat: now })));
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${header}.${payload}`)));
+  return `${header}.${payload}.${b64url(sig)}`;
+}
+
+export function buildUrl(endpoint, cwid, params) {
+  const allowed = ALLOWED[endpoint];
+  if (!allowed) return null;
+  const u = new URL(`${BASE}${endpoint}.php`);
+  u.searchParams.set("CWID", String(cwid));
+  for (const name of allowed) {
+    const v = params.get(name);
+    if (v !== null && v !== "") {
+      if (name === "Date" ? !/^\d{4}-\d{2}-\d{2}$/.test(v) : name === "Gender" ? !/^(M|Male|F|Female|B|Both)$/.test(v) : name === "Gross" ? !/^(True|False)$/.test(v) : !/^\d{1,9}$/.test(v)) {
+        throw new Error(`Bad value for ${name}`);
+      }
+      u.searchParams.set(name, v);
+    }
+  }
+  return u;
+}
+
+// Token reuse: at most TOKEN_MAX_AGE seconds old, well inside HandicapMaster's 30-second limit.
+export const TOKEN_MAX_AGE = 20;
+let tokenCache = null; // { token, iat, cwid }
+export async function getToken(cwid, secret, { now = Math.floor(Date.now() / 1000), force = false } = {}) {
+  if (!force && tokenCache && tokenCache.cwid === String(cwid) && now - tokenCache.iat < TOKEN_MAX_AGE && now >= tokenCache.iat) {
+    return tokenCache.token;
+  }
+  const token = await makeToken(cwid, secret, now);
+  tokenCache = { token, iat: now, cwid: String(cwid) };
+  return token;
+}
+export function resetTokenCache() { tokenCache = null; }
+
+export async function callMsb(endpoint, params, env, fetchImpl = fetch) {
+  const url = buildUrl(endpoint, env.MSB_CWID, params);
+  const send = async (force) => fetchImpl(url.toString(), {
+    headers: {
+      Authorization: `Bearer ${await getToken(env.MSB_CWID, env.MSB_SECRET_KEY, { force })}`,
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+    },
+  });
+  let res = await send(false);
+  // Token refused or timed out: try once more with a freshly generated token.
+  if (res.status === 401 || res.status === 403) res = await send(true);
+  if (!res.ok) throw new Error(`Master Scoreboard answered ${res.status}`);
+  return sanitize(await res.json());
+}
+
+
+// Names arrive as "Surname, First" and may contain HTML entities such as &quot;.
+export function decodeEntities(t) {
+  return String(t ?? "").replace(/&(#\d+|#x[0-9a-f]+|quot|amp|apos|lt|gt|#39);/gi, (m, e) => {
+    const k = e.toLowerCase();
+    if (k[0] === "#") return String.fromCodePoint(k[1] === "x" ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
+    return { quot: '"', amp: "&", apos: "'", lt: "<", gt: ">" }[k] ?? m;
+  });
+}
+export function displayName(n) {
+  const t = decodeEntities(n).trim();
+  const i = t.indexOf(",");
+  return (i > 0 ? `${t.slice(i + 1).trim()} ${t.slice(0, i).trim()}` : t).replace(/\s+/g, " ");
+}
+
+// Winter League: built from the two Master Scoreboard best-of series (best 4 front-nine and best 4 back-nine
+// scores for each player), plus the club's teams of three from teams.js.
+export async function winterLeague(env, fetchImpl = fetch, teams = TEAMS) {
+  const frontName = env.WL_FRONT || WL_FRONT, backName = env.WL_BACK || WL_BACK;
+  const list = await callMsb("competitions_bestof_list", new URLSearchParams(), env, fetchImpl);
+  const find = (name) => (list.series || []).find((x) => decodeEntities(x.name).trim().toLowerCase() === name.toLowerCase());
+  const fs = find(frontName), bs = find(backName);
+  if (!fs || !bs) throw new Error(`Series not found: ${!fs ? frontName : ""} ${!bs ? backName : ""}`.trim());
+  const [front, back] = await Promise.all([fs, bs].map((x) => callMsb("competition_bestof_result", new URLSearchParams({ Series_ID: String(x.seriesId) }), env, fetchImpl)));
+  const players = new Map();
+  for (const [res, side] of [[front, "front"], [back, "back"]]) {
+    for (const sec of res.sections || []) for (const p of sec.players || []) {
+      const id = p.player?.playerId;
+      if (id == null) continue;
+      const e = players.get(id) || { id, name: displayName(p.player.name), front: [], back: [] };
+      e[side] = (p.bestScores || []).map((pts) => ({ p: Number(pts), d: "" }));
+      players.set(id, e);
+    }
+  }
+  const used = new Set();
+  const outTeams = teams.map((t) => ({
+    name: t.name,
+    players: t.players.map((tp) => {
+      const e = tp.id != null && players.get(tp.id);
+      if (e) { used.add(tp.id); return e; }
+      return { id: tp.id ?? null, name: tp.name, front: [], back: [] };
+    }),
+  }));
+  const free = [...players.values()].filter((p) => !used.has(p.id));
+  const asAt = ((front.details || []).find((d) => /as at /i.test(d)) || "").replace(/^.*as at /i, "");
+  return { meta: { front: frontName, back: backName, asAt, declareDate: list.declareDate || "" }, teams: outTeams, free };
+}
+
+function cors(env, extra = {}) {
+  return {
+    "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+    "Access-Control-Allow-Headers": "X-App-Code",
+    "Content-Type": "application/json; charset=utf-8",
+    ...extra,
+  };
+}
+const MEMO = new Map();
+const json = (env, status, body) => new Response(JSON.stringify(body), { status, headers: cors(env) });
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors(env) });
+    if (request.method !== "GET") return json(env, 405, { error: "Only GET is allowed." });
+    if (!env.MSB_CWID || !env.MSB_SECRET_KEY) return json(env, 503, { error: "Server not set up yet: add MSB_CWID and MSB_SECRET_KEY." });
+    if (env.APP_ACCESS_CODE && request.headers.get("X-App-Code") !== env.APP_ACCESS_CODE) {
+      return json(env, 401, { error: "Club access code needed." });
+    }
+
+    const url = new URL(request.url);
+    const m = url.pathname.match(/^\/api\/([a-z_]+)$/);
+    if (!m) return json(env, 404, { error: "Unknown address." });
+    const endpoint = m[1];
+    if (LOGIN_ONLY.includes(endpoint)) {
+      return json(env, 403, { error: "This needs a member login. Handicap information can only be shown to a member logged in with their own account (Master Scoreboard licence)." });
+    }
+    const isLeague = endpoint === "winter_league";
+    if (!isLeague && !ALLOWED[endpoint]) return json(env, 404, { error: "Unknown data type." });
+
+    let target;
+    try { target = isLeague ? new URL("https://cache.local/winter_league") : buildUrl(endpoint, env.MSB_CWID, url.searchParams); } catch (e) { return json(env, 400, { error: e.message }); }
+
+    // Cache: reuse a recent answer, refresh when stale, fall back to the last good copy if Master Scoreboard is down.
+    // Two layers: this server's memory (always works), then Cloudflare's cache (on custom domains).
+    const cacheKeyStr = `https://cache.local/${endpoint}?${target.searchParams.toString()}`;
+    const cacheKey = new Request(cacheKeyStr);
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const fresh = FRESH[endpoint] ?? FRESH.default;
+    let stored = MEMO.get(cacheKeyStr) || null;
+    if (!stored && cache) { try { const hit = await cache.match(cacheKey); stored = hit ? await hit.json() : null; } catch {} }
+    if (stored && (Date.now() - stored.fetchedAt) / 1000 < fresh) return json(env, 200, { ...stored, cached: true });
+
+    try {
+      const data = isLeague ? await winterLeague(env) : await callMsb(endpoint, url.searchParams, env);
+      stored = { source: "Master Scoreboard", endpoint, fetchedAt: Date.now(), data };
+      MEMO.set(cacheKeyStr, stored);
+      if (cache) ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(stored), { headers: { "Cache-Control": "max-age=604800" } })).catch(() => {}));
+      return json(env, 200, stored);
+    } catch (e) {
+      if (stored) return json(env, 200, { ...stored, stale: true });
+      return json(env, 502, { error: "Couldn't reach Master Scoreboard. Please try again shortly." });
+    }
+  },
+};

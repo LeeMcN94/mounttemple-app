@@ -1,0 +1,31 @@
+// Winter League teams of three. Teams are NOT stored in HandicapMaster, so the club keeps them here.
+// Each player is linked by their HandicapMaster playerId (names differ between systems).
+// A player with id: null has no Winter League cards yet; add their id once they appear in the series.
+export const TEAMS = [
+  { name: "Team 1", players: [{ id: 21763157, name: "Mark Mullen" }, { id: 2769960, name: "Shane Mullen" }, { id: 101, name: "Mark P Dolan" }] },
+  { name: "Team 2", players: [{ id: 809, name: "Michael Flynn" }, { id: 1160, name: "Josh Buckley" }, { id: 806, name: "Keith Flynn" }] },
+  { name: "Team 3", players: [{ id: 21838961, name: "David Langtry" }, { id: 21838958, name: "Stephen O'Reilly" }, { id: 1066, name: "Conor Mannion" }] },
+  { name: "Team 4", players: [{ id: 983, name: "David Broadhouse" }, { id: 512, name: "Trevor Bowen" }, { id: 878, name: "Eddie O Neil" }] },
+  { name: "Team 5", players: [{ id: 448, name: "Colin Horan" }, { id: 508, name: "Brendan O' Flaherty" }, { id: 995, name: "Ian Campbell" }] },
+  { name: "Team 6", players: [{ id: 1085, name: "Lee McNamara" }, { id: 456, name: "Jack O Kelly Lynch" }, { id: 21682846, name: "Robert O'Brien" }] },
+  { name: "Team 7", players: [{ id: 2722972, name: "Chris Claffey" }, { id: 664, name: "Seamus Claffey" }, { id: 2766483, name: "Nick Kirby" }] },
+  { name: "Team 8", players: [{ id: 258, name: "Tony Maloney" }, { id: 323, name: "Hamilton S O' Brien" }, { id: 269, name: "Des A Mc Enery" }] },
+  { name: "Team 9", players: [{ id: 375, name: "Gerry J Rohan" }, { id: 267, name: "Pat J Mc Cormack" }, { id: 7, name: "Seamus J Allen" }] },
+  { name: "Team 10", players: [{ id: 34, name: "John G Buckley" }, { id: 327, name: "John O' Connor" }, { id: 157, name: "Thomas J Fox" }] },
+  { name: "Team 11", players: [{ id: 21834880, name: "Adrian Downes" }, { id: 2722975, name: "Eunan Healy" }, { id: 2719527, name: "Alan Larkin" }] },
+  { name: "Team 12", players: [{ id: 99, name: "James S Dolan" }, { id: 813, name: "Keith Dolan" }, { id: 676, name: "Shane Mc Enery" }] },
+  { name: "Team 13", players: [{ id: 2695204, name: "Mathew Allen" }, { id: 21725932, name: "John Paul" }, { id: 21653756, name: "Gavin Quilty" }] },
+  { name: "Team 14", players: [{ id: 21688705, name: "Martin McConnell" }, { id: 21688707, name: "Tommy Naughton" }, { id: 1170, name: "Danny O' Hanlon" }] },
+  { name: "Team 15", players: [{ id: null, name: "Darren Gavin" }, { id: 118, name: "TJ Doyle" }, { id: 1131, name: "Aidan Browne" }] },
+  { name: "Team 16", players: [{ id: 2657957, name: "Ciaran Heavin" }, { id: 781, name: "Conor Quilty" }, { id: 421, name: "Steve Clinton" }] },
+  { name: "Team 17", players: [{ id: 1184, name: "John Guiden" }, { id: 21677261, name: "Richard Hennessy" }, { id: 1148, name: "Sean Hatton" }] },
+  { name: "Team 19", players: [{ id: 990, name: "Padraig Ganly" }, { id: 1152, name: "Ruairi Lennon" }, { id: 234, name: "Paul J Lennon" }] },
+  { name: "Team 20", players: [{ id: 1207, name: "Jason Bastic" }, { id: 2764914, name: "Kieran Martin" }, { id: 2724046, name: "Adrian Hiney" }] },
+  { name: "Team 21", players: [{ id: 2719528, name: "Irvine Allen" }, { id: 59, name: "Hugh Clavin" }, { id: 464, name: "Richard Maloney" }] },
+  { name: "Team 22", players: [{ id: 21774807, name: "Billy McMickan" }, { id: 737, name: "Frank Donohoe" }, { id: 2724092, name: "Leo Walsh" }] },
+  { name: "Team 23", players: [{ id: 21816133, name: "John Gaffey" }, { id: null, name: "Stephen Gaffey" }, { id: 276, name: "Darren Mc Manus" }] },
+  { name: "Team 24", players: [{ id: 24, name: "Donal P Brazil" }, { id: 977, name: "Kenneth Buckley" }, { id: 202, name: "Larry N Hogan" }] },
+  { name: "Team 25", players: [{ id: 257, name: "John J Malone" }, { id: null, name: "Gareth Cassidy" }, { id: 161, name: "Declan Ganley" }] },
+  { name: "Team 26", players: [{ id: 940, name: "McLoughlin James" }, { id: 21709424, name: "Ciaran Mullen" }, { id: 2726683, name: "Shane Dolan" }] },
+  { name: "Team 27", players: [{ id: 21887048, name: "PJ McCormack" }, { id: 21887411, name: "Frank Bannon" }, { id: 21887928, name: "Michael McLoughlin" }] },
+];

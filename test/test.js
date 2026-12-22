@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import worker, { winterLeague, displayName, getToken, resetTokenCache, TOKEN_MAX_AGE, makeToken, sanitize, buildUrl, callMsb, displayHandicap, LOGIN_ONLY, USER_AGENT } from "../src/worker.js";
+import { createHmac } from "node:crypto";
+
+// 1. JWT: structure, claims and HS256 signature checked independently with Node's crypto
+const tok = await makeToken("4277", "test-secret", 1797880000);
+const [h, p, s] = tok.split(".");
+const dec = x => JSON.parse(Buffer.from(x, "base64url").toString());
+assert.deepEqual(dec(h), { alg: "HS256", typ: "JWT" });
+assert.deepEqual(dec(p), { aud: "msb-api", iss: "4277", iat: 1797880000 });
+assert.equal(s, createHmac("sha256", "test-secret").update(`${h}.${p}`).digest("base64url"));
+
+// 2. Handicaps, national IDs and licence text are stripped, deep in nested objects too
+const raw = { licenceRestrictions: "x", declareDate: "d", scorecards: [{ player1: { playerId: 1, name: "Palmer, Russell", handicap: "+2.2", nationalId: "1", homeClub: "Mount Temple" } }] };
+const clean = sanitize(raw);
+assert.ok(!JSON.stringify(clean).includes("handicap") && !JSON.stringify(clean).includes("nationalId") && !("licenceRestrictions" in clean));
+assert.equal(clean.scorecards[0].player1.name, "Palmer, Russell");
+
+// 3. Only known endpoints and parameters are passed on; bad values are refused
+assert.equal(buildUrl("handicap_list", 4277, new URLSearchParams()), null);
+assert.equal(buildUrl("competitions_closed_list", 4277, new URLSearchParams("Gender=M&Count=10&evil=1")).toString(),
+  "https://www.masterscoreboard.co.uk/api/public/v1/competitions_closed_list.php?CWID=4277&Count=10&Gender=M");
+assert.throws(() => buildUrl("competitions_closed_list", 4277, new URLSearchParams("Date=yesterday")));
+
+// 4. Each call sends Bearer token and User-Agent
+let seen;
+const fakeFetch = async (url, init) => { seen = { url, init }; return { ok: true, json: async () => raw }; };
+const out = await callMsb("competitions_closed_list", new URLSearchParams("Gender=M"), { MSB_CWID: "4277", MSB_SECRET_KEY: "k" }, fakeFetch);
+assert.match(seen.init.headers.Authorization, /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
+assert.equal(seen.init.headers["User-Agent"], USER_AGENT);
+assert.ok(!JSON.stringify(out).includes("handicap"));
+
+// 5. Plus handicap display format, for when member logins exist
+assert.equal(displayHandicap("+2.1"), "+2.1"); assert.equal(displayHandicap("-2.1"), "+2.1"); assert.equal(displayHandicap("12.4"), "12.4");
+
+// 6. The Worker refuses login-only endpoints, checks the access code, and needs settings
+globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+const env = { MSB_CWID: "4277", MSB_SECRET_KEY: "k", ALLOWED_ORIGIN: "https://app.example" };
+const ctx = { waitUntil() {} };
+for (const ep of LOGIN_ONLY) assert.equal((await worker.fetch(new Request(`https://x/api/${ep}`), env, ctx)).status, 403);
+assert.equal((await worker.fetch(new Request("https://x/api/fixture_list"), { ...env, APP_ACCESS_CODE: "club" }, ctx)).status, 401);
+assert.equal((await worker.fetch(new Request("https://x/api/fixture_list"), {}, ctx)).status, 503);
+assert.equal((await worker.fetch(new Request("https://x/api/nonsense"), env, ctx)).status, 404);
+
+// 7. Token freshness (HandicapMaster: regenerate at least every 30 seconds)
+resetTokenCache();
+const t0 = await getToken("4277", "k", { now: 1000 });
+assert.equal(await getToken("4277", "k", { now: 1000 + TOKEN_MAX_AGE - 1 }), t0);        // reused within 20 s
+const t1 = await getToken("4277", "k", { now: 1000 + TOKEN_MAX_AGE });
+assert.notEqual(t1, t0);                                                                   // regenerated at 20 s
+assert.equal(dec(t1.split(".")[1]).iat, 1000 + TOKEN_MAX_AGE);
+assert.ok(TOKEN_MAX_AGE < 30);
+assert.notEqual(await getToken("4277", "k", { now: 1000 + TOKEN_MAX_AGE, force: true }), undefined);
+
+// 8. A refused call is retried once with a brand-new token
+resetTokenCache();
+let calls = [];
+const flaky = async (url, init) => { calls.push(init.headers.Authorization); return calls.length === 1 ? { ok: false, status: 401 } : { ok: true, status: 200, json: async () => ({}) }; };
+await callMsb("fixture_list", new URLSearchParams(), { MSB_CWID: "4277", MSB_SECRET_KEY: "k" }, flaky);
+assert.equal(calls.length, 2);
+
+// 9. Winter League from the two best-of series, with teams matched by playerId
+const fakeSeries = async (url) => {
+  const u = new URL(url); const ep = u.pathname.split("/").pop();
+  const body = ep === "competitions_bestof_list.php"
+    ? { declareDate: "2026-12-21T19:28:00+00:00", series: [{ seriesId: 36, name: "Winter League Front 9 2026" }, { seriesId: 37, name: "Winter League Back 9 2026" }] }
+    : u.searchParams.get("Series_ID") === "36"
+      ? { details: ["Best 4 Rounds Competition", "Position of competition as at Monday, 21 December 2026"], sections: [{ players: [{ player: { playerId: 1, name: "O&#39; Hanlon, Danny", handicap: "9.9" }, bestScores: [21, 22, 23, 23], total: 89 }, { player: { playerId: 9, name: "Solo, Sam" }, bestScores: [10], total: 10 }] }] }
+      : { details: [], sections: [{ players: [{ player: { playerId: 1, name: "O&#39; Hanlon, Danny" }, bestScores: [20, 21], total: 41 }] }] };
+  return { ok: true, status: 200, json: async () => body };
+};
+const wl = await winterLeague({ MSB_CWID: "4277", MSB_SECRET_KEY: "k" }, fakeSeries, [{ name: "Team A", players: [{ id: 1, name: "Danny" }, { id: null, name: "New Player" }] }]);
+assert.equal(wl.meta.asAt, "Monday, 21 December 2026");
+assert.equal(wl.teams[0].players[0].name, "Danny O' Hanlon");
+assert.deepEqual(wl.teams[0].players[0].front.map(c => c.p), [21, 22, 23, 23]);
+assert.deepEqual(wl.teams[0].players[0].back.map(c => c.p), [20, 21]);
+assert.equal(wl.teams[0].players[1].front.length, 0);
+assert.equal(wl.free.length, 1); assert.equal(wl.free[0].name, "Sam Solo");
+assert.ok(!JSON.stringify(wl).includes("handicap"));
+assert.equal(displayName("&quot;69 R&quot;"), '"69 R"');
+
+console.log("All checks passed");

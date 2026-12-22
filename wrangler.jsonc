@@ -1,0 +1,16 @@
+{
+  // Mount Temple Golf Club app + results server, one Cloudflare Worker.
+  // The app (public/) is served as static files; /api/* runs the results server (src/worker.js).
+  "name": "app",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "vars": {
+    "MSB_CWID": "4277",
+    "ALLOWED_ORIGIN": "https://app.mounttemplegolf.workers.dev"
+  },
+  "observability": { "enabled": true }
+  // Secret (set once in the Cloudflare dashboard or with `npx wrangler secret put MSB_SECRET_KEY`):
+  //   MSB_SECRET_KEY  the Master Scoreboard API key from HandicapMaster. Never commit it here.
+}
