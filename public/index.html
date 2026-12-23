@@ -36,7 +36,7 @@ header h1{margin:0}.lg svg{display:block;color:#fff;width:clamp(190px,30vw,280px
 .sw button[aria-pressed=true]{background:#f4efe4;color:var(--g);border-color:#f4efe4}
 .band{background:#8d6a3c;color:#1d150b;text-align:center;font-weight:600;letter-spacing:.14em;font-size:14px;padding:10px 16px;text-transform:uppercase}
 nav.tb{background:light-dark(#f4efe4,#18221c);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-nav.tb .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tb .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav.tb button{border:0;background:none;min-height:72px;font-size:15px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
 nav.tb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav.tb button[aria-current=page]{color:var(--g2);font-weight:600}
@@ -50,7 +50,7 @@ a{color:var(--g2)}
  <div class="hr"><h1 class="lg"><svg role="img" aria-label="Mount Temple Golf Course"><use href="#logo"/></svg></h1>
  <button class="secchip" id="sec-chip" aria-label="Section: Men's. Change it in settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="sec-t">Men's</span></button>
  <button class="circ" id="menu-b" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div>
- <div id="menu" hidden><button id="open-set">Settings</button><a href="#admin">Admin area</a><a href="#home">Welcome</a><a href="#results">Results</a><a href="#today">Forecast</a><a href="#social">Contact the club</a><a href="https://www.instagram.com/mounttemplegolf/">Instagram</a><a href="https://www.facebook.com/mounttemplegolf">Facebook</a><a href="https://www.brsgolf.com/mounttemple/members_home.php">Book a tee time</a><a href="https://www.mounttemplegolfclub.com/">Club website</a></div>
+ <div id="menu" hidden><button id="open-set">Settings</button><a href="#admin">Admin area</a><a href="#social">Contact the club</a><a href="https://www.brsgolf.com/mounttemple/members_home.php">Book a tee time</a><a href="https://www.mounttemplegolfclub.com/">Club website</a></div>
  
 </div></header>
 <div class="band" id="band">Men's section</div>
@@ -59,7 +59,7 @@ a{color:var(--g2)}
  <button data-v="results"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 16v5M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg><span>Results</span></button>
  <button data-v="today"><svg viewBox="0 0 24 24"><path d="M9 3v1.5M3.5 9H5M4.9 4.9l1 1M13.1 4.9l-1 1"/><path d="M6.3 11.5A4 4 0 0112.8 7"/><path d="M8 20h9.5a3.5 3.5 0 00.3-7 5 5 0 00-9.6 1.2A3 3 0 008 20z"/></svg><span>Forecast</span></button>
  <button data-v="course"><svg viewBox="0 0 24 24"><path d="M5 21V4h13l-2.5 4.5L18 13H5"/></svg><span>Course</span></button>
- <button data-v="social"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6"/></svg><span>Social</span></button>
+ <!-- Social tab hidden for now (the Social page is still there, reached from ☰ → Contact the club). -->
 </div></nav>
 
 <style>
