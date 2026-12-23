@@ -125,6 +125,10 @@ details.day .fx{margin:0 0 14px}
 .more{margin-top:12px;width:100%}
 </style>
  <div class="card welcome"><svg role="img" aria-label="Mount Temple Golf Course"><use href="#logo"/></svg><p>Welcome to the members' app</p></div>
+ <div class="card gn" id="gn" hidden><button class="x" id="gn-x" type="button" aria-label="Not now">×</button>
+  <div class="gn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+  <div class="gn-t"><h3>Get notified</h3><p>Results, Winter League changes, interclub scores and club notices, straight to your phone.</p></div>
+  <button class="btn" id="gn-go" type="button">Turn on</button><p class="gn-m" id="gn-m" role="status"></p></div>
  <div class="hgrid">
   <div class="card"><div class="hd2"><div><div class="eb">Winter League 2026/27</div><h3 style="font-size:24px">Leaderboard</h3></div><span class="mut small" style="text-align:right"><span id="home-asat"></span><br><span id="home-upd"></span></span></div>
    <div class="mini" id="top3"></div>
@@ -389,6 +393,16 @@ a{color:var(--g2)}
 #a2-ban .btn{min-height:40px;padding:0 16px;font-size:13px;flex:none}
 #a2-ban .x{flex:none;width:36px;height:36px;border:0;background:none;color:var(--mut);font-size:22px}
 #cap textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);resize:vertical}
+
+/* Welcome: Get notified card */
+.gn{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;position:relative;padding:18px 18px 18px;border-left:4px solid var(--red,#c8102e)}
+.gn[hidden]{display:none}
+.gn-ic{width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;grid-row:span 1}
+.gn-ic svg{width:24px;height:24px}
+.gn-t{padding-right:34px}.gn-t h3{font-size:20px;margin:0}.gn-t p{margin:3px 0 0;font-size:14px;color:var(--mut);line-height:1.35}
+.gn .btn{grid-column:1/-1;margin-top:12px;min-height:48px;width:100%}
+.gn .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:24px}
+.gn-m{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--mut)}.gn-m:empty{display:none}
 </style>
 <style id="topnav">
 nav.tb{position:sticky!important;top:0!important;bottom:auto!important;background:#fff!important;border-top:0!important;border-bottom:1px solid var(--line)!important;padding-bottom:0!important;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -1161,7 +1175,8 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
   }
   async function render() {
     let sub = null; try { sub = await getSub(); } catch (e) {}
-    const st = state(sub), msg = note ? `<p class="nt-p" role="alert">${esc(note)}</p>` : '';
+    const st = state(sub); gnShow(st);
+    const msg = note ? `<p class="nt-p" role="alert">${esc(note)}</p>` : '';
     document.getElementById('a2-row').hidden = standalone() || !(isIOS || isAndroid || !HOSTED);
     if (st === 'preview') { nt.innerHTML = `<p class="nt-p">Get notified about new results, Winter League changes, interclub scores and club notices. Turn them on here in the live app.</p>${switches(false)}`; return; }
     if (st === 'ios-install') { nt.innerHTML = `<p class="nt-p">On iPhone, notifications work once the app is on your Home Screen. Add it, then open Mount Temple from your Home Screen and turn them on here.</p><div class="nt-acts"><button class="btn" type="button" data-nt="howto">Show me how</button></div>`; return; }
@@ -1182,6 +1197,31 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
     await save(sub); note = '';
   }
+  // ---- Welcome: "Get notified" card (one tap; hidden once on, blocked, unsupported or dismissed for 30 days) ----
+  const gn = document.getElementById('gn'), gnM = document.getElementById('gn-m'), gnGo = document.getElementById('gn-go');
+  let gnDone = false;
+  function gnShow(st) {
+    if (gnDone) return;
+    const dismissed = Date.now() - LS.get('mt-gn-snooze', 0) < 30 * 864e5;
+    gn.hidden = dismissed || !['off', 'ios-install', 'preview'].includes(st);
+    gnGo.textContent = st === 'ios-install' ? 'Show me how' : 'Turn on';
+    gn.dataset.st = st;
+  }
+  document.getElementById('gn-x').addEventListener('click', () => { LS.set('mt-gn-snooze', Date.now()); gn.hidden = true; });
+  gnGo.addEventListener('click', async () => {
+    const st = gn.dataset.st;
+    if (st === 'ios-install') return openHow();
+    if (st === 'preview') { gnM.textContent = 'This is a preview. In the live app this asks your phone to allow notifications.'; return; }
+    if (busy) return;
+    busy = true; gnGo.disabled = true; gnGo.textContent = 'Turning on…'; gnM.textContent = '';
+    try { await turnOn(); } catch (err) { note = err.message || 'Something went wrong. Please try again.'; }
+    busy = false; gnGo.disabled = false;
+    let sub = null; try { sub = await getSub(); } catch (e) {}
+    if (sub) { gnDone = true; gnGo.hidden = true; gnM.textContent = 'You’re all set. Change what you get any time in Settings → Notifications.'; setTimeout(() => { gn.hidden = true; }, 6000); }
+    else { if (Notification.permission === 'denied') gnDone = true; gnGo.textContent = 'Turn on'; gnM.textContent = note || (Notification.permission === 'denied' ? 'Notifications are blocked for this app. You can allow them in your phone’s settings.' : ''); note = ''; }
+    render();
+  });
+
   nt.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || busy) return;
     if (b.dataset.nt === 'howto') return openHow();
@@ -1244,6 +1284,7 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
   function maybeBanner() {
     if (!HOSTED || standalone() || snoozed() || !(isIOS || deferred)) return;
     if (location.hash === '#admin') return;
+    if (!gn.hidden) return;
     document.getElementById('a2-ban-t').textContent = isIOS ? 'Add it to your Home Screen for one-tap results and notifications.' : 'Install it for one-tap results and notifications.';
     ban.hidden = false;
   }
