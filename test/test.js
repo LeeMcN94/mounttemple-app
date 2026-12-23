@@ -86,7 +86,7 @@ assert.deepEqual(tie.legs[0].games[0].players, ["A", "B"]); assert.deepEqual(tie
 assert.equal(tie.legs[0].games[0].result, null); assert.equal(tie.legs[0].games[0].venue, "away"); assert.equal(tie.legs[0].games[1].venue, "home"); assert.ok(!JSON.stringify(tie).includes("oppNames"));
 assert.throws(() => validateTie({ opponent: "", legs: [{}] }, "tie-123456"));
 const store = new Map();
-const fakeDB = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { if (sql.startsWith("INSERT")) store.set(a[0], a[1]); if (sql.startsWith("DELETE")) store.delete(a[0]); } }), run: async () => {}, all: async () => ({ results: [...store.values()].map((d) => ({ data: d })) }) }) };
+const fakeDB = { prepare: (sql) => ({ bind: (...a) => ({ run: async () => { if (sql.startsWith("INSERT")) store.set(a[0], a[1]); if (sql.startsWith("DELETE")) store.delete(a[0]); }, first: async () => (store.has(a[0]) ? { data: store.get(a[0]) } : null) }), run: async () => {}, all: async () => ({ results: [...store.values()].map((d) => ({ data: d })) }) }) };
 const ienv = { DB: fakeDB, CAPTAIN_CODE: "secret-code", MSB_CWID: "4277", MSB_SECRET_KEY: "k" };
 const put = (code) => worker.fetch(new Request("https://x/api/interclub/tie-123456", { method: "PUT", headers: { "X-Captain-Code": code, "Content-Type": "application/json" }, body: JSON.stringify({ opponent: "Athlone GC", legs: [{ games: [] }] }) }), ienv, ctx);
 assert.equal((await put("wrong")).status, 401);

@@ -13,6 +13,7 @@
 //                    so only members with the club code can load results.
 
 import { TEAMS } from "./teams.js";
+import { pushRoutes, notify, interclubMessage, getState, setState } from "./push.js";
 
 export const USER_AGENT = "Mount Temple Golf Club App";
 // Master Scoreboard "Series & Eclectics" names used for the Winter League (override with settings WL_FRONT / WL_BACK).
@@ -239,7 +240,7 @@ function sameCode(a, b) {
   return d === 0;
 }
 
-export async function interclub(request, env, url) {
+export async function interclub(request, env, url, ctx = null) {
   if (!env.DB) return json(env, 503, { error: "Match database not connected." });
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ties (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
   const rest = url.pathname.replace(/^\/api\/interclub\/?/, "");
@@ -254,7 +255,11 @@ export async function interclub(request, env, url) {
   if (request.method === "PUT") {
     let tie;
     try { tie = validateTie(await request.json(), rest); } catch (e) { return json(env, 400, { error: e.message }); }
+    const prev = await env.DB.prepare("SELECT data FROM ties WHERE id = ?1").bind(rest).first();
     await env.DB.prepare("INSERT INTO ties (id, data, updated) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = ?2, updated = ?3").bind(rest, JSON.stringify(tie), tie.updatedAt).run();
+    // Push: tell members who chose "Interclub live scores" when a match starts, a game finishes, or the match ends.
+    const msg = interclubMessage(prev ? JSON.parse(prev.data) : null, tie);
+    if (msg && ctx) ctx.waitUntil(notify(env, "interclub", msg).catch(() => {}));
     return json(env, 200, { tie });
   }
   if (request.method === "DELETE") {
@@ -300,7 +305,11 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(env) });
     const url0 = new URL(request.url);
     if (url0.pathname === "/api/interclub" || url0.pathname.startsWith("/api/interclub/")) {
-      try { return await interclub(request, env, url0); } catch (e) { return json(env, 500, { error: "Match service error." }); }
+      try { return await interclub(request, env, url0, ctx); } catch (e) { return json(env, 500, { error: "Match service error." }); }
+    }
+    if (url0.pathname.startsWith("/api/push/")) {
+      try { return await pushRoutes(request, env, url0, { json: (st, b) => json(env, st, b), sameCode, ctx }); }
+      catch (e) { return json(env, 500, { error: "Notification service error." }); }
     }
     if (request.method !== "GET") return json(env, 405, { error: "Only GET is allowed." });
     if (!env.MSB_CWID || !env.MSB_SECRET_KEY) return json(env, 503, { error: "Server not set up yet: add MSB_CWID and MSB_SECRET_KEY." });
@@ -348,4 +357,67 @@ export default {
       return json(env, 502, { error: "Couldn't reach Master Scoreboard. Please try again shortly." });
     }
   },
+  // Every 15 minutes (wrangler.jsonc "triggers"): look for newly published results and send notifications.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(checkForUpdates(env).catch((e) => console.log("update check failed", e && e.message)));
+  },
 };
+
+// ---------------------------------------------------------------------------
+// Update check for push notifications (runs on the 15-minute schedule, 7am to 10pm Irish time only).
+// Uses the same rules and the same few API calls as the app: the closed competitions list and the
+// best-of series. Nothing is sent the first time (it only learns what is already published).
+// ---------------------------------------------------------------------------
+export function dublinHour(now = new Date()) {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Dublin", hour: "numeric", hourCycle: "h23" }).format(now));
+}
+const shortDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); if (!m) return d || ""; const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getUTCDay()]} ${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]}`; };
+export function teamTable(wl) {
+  const sum = (a) => a.reduce((n, x) => n + (Number(x.p) || 0), 0);
+  return wl.teams.map((t) => ({ name: t.name, total: t.players.reduce((n, p) => n + sum(p.front) + sum(p.back), 0) })).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+export async function checkForUpdates(env, { fetchImpl = fetch, now = new Date(), send = notify } = {}) {
+  if (!env.DB || !env.MSB_SECRET_KEY || !env.VAPID_PRIVATE_JWK) return { skipped: "not set up" };
+  const h = dublinHour(now);
+  if (h < 7 || h >= 22) return { skipped: "quiet hours" };
+  const out = { results: 0, winter: false, series: 0 };
+
+  // 1. New competition results (Men's, Ladies or both).
+  const list = await callMsb("competitions_closed_list", new URLSearchParams({ Count: "15" }), env, fetchImpl);
+  const comps = (list.competitions || []).filter((c) => c.compId != null);
+  const seen = await getState(env, "seen_comps");
+  const ids = comps.map((c) => c.compId);
+  if (seen) {
+    const fresh = comps.filter((c) => !seen.includes(c.compId));
+    for (const [section, gender] of [["men", "Male"], ["ladies", "Female"]]) {
+      const mine = fresh.filter((c) => c.gender === gender || c.gender === "Both" || !c.gender);
+      if (!mine.length) continue;
+      const names = mine.map((c) => decodeEntities(c.name).trim());
+      const body = mine.length === 1 ? `${names[0]} · ${shortDate(mine[0].date)}` : `${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
+      await send(env, "results", { title: mine.length === 1 ? "Results are in" : `${mine.length} new results`, body, url: "#results-res", tag: "results" }, { section, fetchImpl });
+      out.results += mine.length;
+    }
+  }
+  await setState(env, "seen_comps", [...new Set([...ids, ...(seen || [])])].slice(0, 80));
+
+  // 2. Best-of series: the Winter League (both series) and the "69R" Qualifier.
+  const bl = await callMsb("competitions_bestof_list", new URLSearchParams(), env, fetchImpl);
+  const series = (bl.series || []).map((x) => ({ id: x.seriesId, name: decodeEntities(x.name).trim(), at: String(x.lastUpdated || "") }));
+  const stamps = Object.fromEntries(series.map((x) => [x.id, x.at]));
+  const before = await getState(env, "series_stamps");
+  await setState(env, "series_stamps", stamps);
+  if (!before) return out;
+  const changed = series.filter((x) => before[x.id] !== undefined && before[x.id] !== x.at);
+  const wlNames = [(env.WL_FRONT || WL_FRONT).toLowerCase(), (env.WL_BACK || WL_BACK).toLowerCase()];
+  if (changed.some((x) => wlNames.includes(x.name.toLowerCase()))) {
+    const t = teamTable(await winterLeague(env, fetchImpl));
+    const body = t.length >= 3 ? `${t[0].name} lead on ${t[0].total} · ${t[1].name} ${t[1].total} · ${t[2].name} ${t[2].total}` : "The table has changed.";
+    await send(env, "winter", { title: "Winter League updated", body, url: "#results-wl", tag: "winter" }, { section: "men", fetchImpl });
+    out.winter = true;
+  }
+  for (const x of changed.filter((x) => /69\s*r?\b|qualif/i.test(x.name) && !wlNames.includes(x.name.toLowerCase()))) {
+    await send(env, "results", { title: `${x.name} updated`, body: "New scores are in. Net 69 or lower qualifies.", url: "#results-res", tag: "series-" + x.id }, { section: "men", fetchImpl });
+    out.series++;
+  }
+  return out;
+}

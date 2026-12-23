@@ -2,6 +2,6 @@
   "name": "mounttemple-app",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node test/test.js", "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "scripts": { "test": "node test/test.js && node test/push.test.js", "deploy": "wrangler deploy", "dev": "wrangler dev" },
   "devDependencies": { "wrangler": "^4" }
 }

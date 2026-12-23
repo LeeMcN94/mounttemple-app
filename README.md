@@ -13,6 +13,15 @@ Admins open **☰ → Admin area**, log in with the admin code, set up a match (
 - Opposition player names are never stored. Only the opposing club's name is kept.
 - The admin code is the Cloudflare secret `CAPTAIN_CODE`. Change it in the dashboard (app → Settings → Variables and Secrets) to lock out old codes.
 
+## Notifications
+Members turn them on in **Settings → Notifications** and choose what they hear about: new results, Winter League changes (Men's), interclub live scores and club notices. On iPhone the app must be added to the Home Screen first (iOS 16.4 or later); the app shows a short "Add to Home Screen" guide and a banner for that.
+- Standard Web Push (VAPID, RFC 8291/8292), sent by the Worker itself. No paid service. Code: `src/push.js`.
+- Subscriptions are stored in D1 (`push_subs`), with what each device chose and its section. Devices the push service reports as gone are removed.
+- **Automatic messages:** every 15 minutes (7am to 10pm Irish time) the Worker checks Master Scoreboard for newly published competition results (sent to the right section), Winter League changes and the "69R" Qualifier. An interclub message goes out when a match starts, a game finishes and at full time.
+- **Club notices:** sent from the Admin area ("Send a club notice"), which also shows how many devices are signed up.
+- Keys: `VAPID_PUBLIC_KEY` is in `wrangler.jsonc` (public). The private half is the Cloudflare secret `VAPID_PRIVATE_JWK`. If it's ever replaced, every member has to turn notifications on again.
+- Sending is split into batches of 10 (through the `SELF` service binding) to stay inside Cloudflare's free plan limits; this covers about 450 devices per message.
+
 ## Deploying
 Cloudflare builds and deploys automatically on every push to `main` (Workers Builds, connected to this repository). To deploy by hand, run `npm install`, then `npx wrangler deploy`.
 
@@ -63,4 +72,4 @@ Each answer looks like `{ source, endpoint, fetchedAt, data }`. The app should s
 5. Point the app at the Worker's address.
 
 ## Tests
-`npm test` checks the token signature, the 30-second token refresh, the retry, the stripping of handicaps, the blocked endpoints, the User-Agent header and the parameter checks.
+`npm test` (and `node test/push.test.js` for notifications) checks the token signature, the 30-second token refresh, the retry, the stripping of handicaps, the blocked endpoints, the User-Agent header and the parameter checks.

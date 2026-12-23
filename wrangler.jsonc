@@ -8,11 +8,18 @@
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
   "vars": {
     "MSB_CWID": "4277",
-    "ALLOWED_ORIGIN": "https://app.mounttemplegolf.workers.dev"
+    "ALLOWED_ORIGIN": "https://app.mounttemplegolf.workers.dev",
+    // Push notifications: the public half of the club's VAPID key (safe to publish; the app uses it to subscribe).
+    "VAPID_PUBLIC_KEY": "BAuIyy6Fp7M7AUwtR445hoWvaMuApoF3uob_VzgXgo6pOX3AFq0hiMGm7YGv0YEP6UsBlurZe3YOo2OWcVAlc7g"
   },
+  // Every 15 minutes: check Master Scoreboard for new results and send notifications (quiet 10pm to 7am).
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // The Worker calls itself to send notifications in small batches (Cloudflare free plan limits).
+  "services": [{ "binding": "SELF", "service": "app" }],
   "d1_databases": [{ "binding": "DB", "database_name": "mounttemple", "database_id": "9fbe99b3-2c33-49b7-8d9c-600ccb655945" }],
   "observability": { "enabled": true }
   // Secret (set once in the Cloudflare dashboard or with `npx wrangler secret put MSB_SECRET_KEY`):
   //   MSB_SECRET_KEY  the Master Scoreboard API key from HandicapMaster. Never commit it here.
   //   CAPTAIN_CODE    the interclub captains' code for scoring live matches.
+  //   VAPID_PRIVATE_JWK  the private half of the push notification key (JSON Web Key). Never commit it.
 }

@@ -264,7 +264,11 @@ details.team>summary::-webkit-details-marker{display:none}
 <div id="sheet2" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="set-h"><div class="top"><h3 id="set-h">Settings</h3><button class="x" id="set-x" aria-label="Close">×</button></div>
 <div class="eb" style="margin-top:16px">Section</div><p class="mut small" style="margin:4px 0 0">Choose which competitions, results and leaderboards you see.</p>
 <div class="opts" role="group" aria-label="Section"><button id="s-men" aria-pressed="true">Men's</button><button id="s-lad" aria-pressed="false">Ladies</button></div>
-<p class="mut small" style="margin:14px 0 0">Your choice is remembered on this device.</p></div></div>
+<p class="mut small" style="margin:14px 0 0">Your choice is remembered on this device.</p>
+<div class="eb" style="margin-top:24px">Notifications</div><div id="nt" aria-live="polite"></div>
+<div id="a2-row" class="nt-a2"><button class="btn alt" id="a2-open" type="button">Add to Home Screen</button></div></div></div>
+<div id="a2hs" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="a2-h"><div class="top"><h3 id="a2-h">Add to Home Screen</h3><button class="x" id="a2-x" aria-label="Close">×</button></div><div id="a2-body"></div></div></div>
+<div id="a2-ban" hidden role="region" aria-label="Get the app"><img src="apple-touch-icon.png" alt="" width="44" height="44"><div><b>Get the Mount Temple app</b><span id="a2-ban-t">Add it to your Home Screen for one-tap results and notifications.</span></div><button class="btn sm" id="a2-ban-go" type="button">Add</button><button class="x" id="a2-ban-x" type="button" aria-label="Not now">×</button></div>
 
 <div id="sheet" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="sh-n" id="sh-in"></div></div>
 <div class="wrap"><footer class="mut small" style="padding:24px 0">Prototype of the Mount Temple Golf Club app. League tables are worked out by the app from each player's cards.</footer></div>
@@ -353,6 +357,38 @@ a{color:var(--g2)}
 .opts button::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid var(--mut);flex:none}
 .opts button[aria-pressed=true]{border-color:var(--ink)}
 .opts button[aria-pressed=true]::before{border:6px solid var(--ink)}
+
+/* notifications + add to home screen */
+#nt .nt-p{margin:6px 0 0;font-size:14px;color:var(--mut)}
+#nt .nt-on{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-weight:700;color:#1a7f45;font-size:15px}
+#nt .nt-on::before{content:"";width:10px;height:10px;border-radius:50%;background:#1a9e55}
+.nt-list{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.nt-sw{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left}
+.nt-sw:first-child{border-top:0}
+.nt-sw span{flex:1;min-width:0}.nt-sw b{display:block;font-size:16px}.nt-sw small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.nt-sw i{flex:none;width:46px;height:28px;border-radius:14px;background:#c9d1dd;position:relative;transition:background .15s}
+.nt-sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+.nt-sw[aria-checked=true] i{background:#1a9e55}.nt-sw[aria-checked=true] i::after{transform:translateX(18px)}
+.nt-sw:disabled{opacity:.55}
+.nt-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.nt-acts .btn{min-height:44px;font-size:13px;padding:0 16px}
+.nt-a2{margin-top:14px}.nt-a2 .btn{width:100%;min-height:46px;font-size:13px}
+#sheet2 .in{max-height:92vh;overflow:auto}
+#a2hs{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+#a2hs[hidden]{display:none}
+#a2hs .in{background:var(--card);color:var(--ink);width:min(100%,520px);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 20px 30px}
+#a2hs .top{display:flex;align-items:center;gap:12px}#a2hs h3{font-size:26px}
+#a2hs .x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:22px;flex:none}
+.a2-steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.a2-steps li{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;line-height:1.35}
+.a2-steps .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.a2-steps svg{width:22px;height:22px;vertical-align:-5px;color:#1f6feb}
+#a2-ban{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:25;display:flex;align-items:center;gap:12px;max-width:560px;margin:0 auto;padding:12px 10px 12px 12px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0b1f4b33}
+#a2-ban[hidden]{display:none}
+#a2-ban img{border-radius:10px;flex:none}
+#a2-ban div{flex:1;min-width:0;font-size:13px;color:var(--mut);line-height:1.3}#a2-ban b{display:block;color:var(--ink);font-size:15px}
+#a2-ban .btn{min-height:40px;padding:0 16px;font-size:13px;flex:none}
+#a2-ban .x{flex:none;width:36px;height:36px;border:0;background:none;color:var(--mut);font-size:22px}
+#cap textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);resize:vertical}
 </style>
 <style id="topnav">
 nav.tb{position:sticky!important;top:0!important;bottom:auto!important;background:#fff!important;border-top:0!important;border-bottom:1px solid var(--line)!important;padding-bottom:0!important;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -616,7 +652,7 @@ const tabs=[['t-res','p-res'],['t-wl','p-wl'],['t-ic','p-ic']];
 for(const [t,p] of tabs)document.getElementById(t).addEventListener('click',()=>{for(const [t2,p2] of tabs){document.getElementById(t2).setAttribute('aria-selected',t2===t);document.getElementById(p2).hidden=p2!==p}});
 // main nav with hash
 const views=['home','results','today','course','social','admin'];
-function show(v){if(!views.includes(v))v='home';for(const x of views)document.getElementById('v-'+x).classList.toggle('on',x===v);for(const b of document.querySelectorAll('nav.tb button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
+function show(v){const sub=/^results-(res|wl|ic)$/.exec(v);if(sub){v='results';const t=document.getElementById('t-'+sub[1]);t&&setTimeout(()=>t.click(),0)}if(!views.includes(v))v='home';for(const x of views)document.getElementById('v-'+x).classList.toggle('on',x===v);for(const b of document.querySelectorAll('nav.tb button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 const go=v=>{if(location.hash==='#'+v)show(v);else location.hash=v};
 for(const b of document.querySelectorAll('nav.tb button'))b.addEventListener('click',()=>go(b.dataset.v));
 for(const b of document.querySelectorAll('[data-go]'))b.addEventListener('click',()=>go(b.dataset.go));
@@ -874,12 +910,23 @@ function renderCap() {
   }
   if (cap.view === 'form') return renderForm(el, demo);
   if (cap.view === 'score') return renderScore(el, demo);
+  const keepNotice = document.getElementById('nt-card');   // keep a half-written notice when the list refreshes
   el.innerHTML = demo + `<div class="card"><div class="eb">Admin area</div><h2 class="pg">Interclub matches</h2>
     <div class="acts"><button class="btn" data-act="new">New match</button><button class="btn alt sm" data-act="logout">Log out</button></div></div>` +
     (TIES.length ? TIES.map(t => `<div class="card"><div class="eb">${E(t.competition || 'Interclub match')}</div><h3 style="font-size:22px">${E(US)} v ${E(t.opponent)}</h3>
       ${t.legs.map((l, i) => { const s = legScore(l); return `<div class="ic-leg"><span>${t.legs.length > 1 ? `<b>Leg ${l.leg}</b> · ` : ''}${E(fmtDate(l.date))} · <b>${l.status === 'live' ? 'Live' : l.status === 'finished' ? 'Finished' : 'Not started'}</b> ${l.status !== 'upcoming' ? `${half(s.a)}–${half(s.b)}` : ''}</span><button class="btn sm ${l.status === 'live' ? 'red' : ''}" data-act="score" data-id="${E(t.id)}" data-leg="${i}">${l.status === 'live' ? 'Score now' : 'Open'}</button></div>`; }).join('')}
       <div class="acts"><button class="btn alt sm" data-act="edit" data-id="${E(t.id)}">Edit match &amp; line-ups</button><button class="btn alt sm" data-act="del" data-id="${E(t.id)}">Delete</button></div></div>`).join('')
-      : '<p class="cnote">No matches yet. Tap “New match” to set one up.</p>');
+      : '<p class="cnote">No matches yet. Tap “New match” to set one up.</p>') + noticeCard();
+  if (keepNotice) { const fresh = document.getElementById('nt-card'); if (fresh) fresh.replaceWith(keepNotice); }
+}
+function noticeCard() {
+  return `<div class="card" id="nt-card"><div class="eb">Notifications</div><h2 class="pg">Send a club notice</h2>
+    <p class="cnote" id="nt-stats">${LIVE_API ? 'Checking how many devices are signed up…' : 'Preview: notices are sent from the live app.'}</p>
+    <form id="nt-form"><label for="nt-title">Title</label><input id="nt-title" type="text" maxlength="60" placeholder="Club notice">
+    <label for="nt-text">Message</label><textarea id="nt-text" maxlength="200" rows="3" required placeholder="e.g. Course closed today due to frost."></textarea>
+    <label for="nt-sec">Send to</label><select id="nt-sec"><option value="">Everyone</option><option value="men">Men's section</option><option value="ladies">Ladies section</option></select>
+    <div class="acts"><button class="btn" type="submit" id="nt-send">Send notice</button></div><p class="cnote" id="nt-msg" role="status"></p></form>
+    <p class="cnote" style="margin-top:10px">Members who turned on “Club notices” get it on their phone. Results, Winter League and interclub notifications are sent automatically.</p></div>`;
 }
 function gameLine(g, gi, li, n) {
   return `<div class="gl"><span class="n">${n}</span><select data-f="format" data-leg="${li}" data-g="${gi}" aria-label="Game ${n} format">${Object.entries(FMT).map(([k, v]) => `<option value="${k}"${g.format === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
@@ -1070,6 +1117,174 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
     document.getElementById('wl-lb').hidden = stats; document.getElementById('wl-st').hidden = !stats; };
   lb.addEventListener('click', () => set(false)); st.addEventListener('click', () => set(true));
 }
+</script>
+<script>
+// Push notifications (Settings → Notifications) and "Add to Home Screen" help.
+// iPhone: notifications only work once the app is on the Home Screen and opened from there (iOS 16.4+).
+(() => {
+  const TOPICS = [
+    ['results', 'New results', 'When competition results are published'],
+    ['winter', 'Winter League changes', 'When the table changes (Men’s)'],
+    ['interclub', 'Interclub live scores', 'When a match starts, each game finishes and at full time'],
+    ['notices', 'Club notices', 'Course closures and news from the club'],
+  ];
+  const ua = navigator.userAgent;
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(ua);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const pushable = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const section = () => { try { return localStorage.getItem('mt-section') === 'ladies' ? 'ladies' : 'men'; } catch (e) { return 'men'; } };
+  let topics = LS.get('mt-push-topics', TOPICS.map(t => t[0]));
+  let busy = false, note = '';
+  const nt = document.getElementById('nt');
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const bytes = b64 => { const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+
+  async function getSub() { if (!HOSTED || !pushable) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+  async function post(path, body) {
+    const r = await fetch('/api/push/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j;
+  }
+  const save = sub => post('subscribe', { subscription: sub.toJSON(), topics, section: section() });
+
+  function state(sub) {
+    if (!HOSTED) return 'preview';
+    if (isIOS && !standalone()) return 'ios-install';
+    if (!pushable) return 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    return sub ? 'on' : 'off';
+  }
+  function switches(disabled) {
+    const list = TOPICS.filter(t => !(t[0] === 'winter' && section() === 'ladies'));
+    return `<div class="nt-list" role="group" aria-label="What to be notified about">${list.map(([k, n, d]) => `<button type="button" class="nt-sw" role="switch" data-topic="${k}" aria-checked="${topics.includes(k)}"${disabled ? ' disabled' : ''}><span><b>${n}</b><small>${d}</small></span><i aria-hidden="true"></i></button>`).join('')}</div>`;
+  }
+  async function render() {
+    let sub = null; try { sub = await getSub(); } catch (e) {}
+    const st = state(sub), msg = note ? `<p class="nt-p" role="alert">${esc(note)}</p>` : '';
+    document.getElementById('a2-row').hidden = standalone() || !(isIOS || isAndroid || !HOSTED);
+    if (st === 'preview') { nt.innerHTML = `<p class="nt-p">Get notified about new results, Winter League changes, interclub scores and club notices. Turn them on here in the live app.</p>${switches(false)}`; return; }
+    if (st === 'ios-install') { nt.innerHTML = `<p class="nt-p">On iPhone, notifications work once the app is on your Home Screen. Add it, then open Mount Temple from your Home Screen and turn them on here.</p><div class="nt-acts"><button class="btn" type="button" data-nt="howto">Show me how</button></div>`; return; }
+    if (st === 'unsupported') { nt.innerHTML = `<p class="nt-p">This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone with the app added to your Home Screen.</p>`; return; }
+    if (st === 'denied') { nt.innerHTML = `<p class="nt-p">Notifications are blocked for this app. To allow them: on iPhone go to Settings → Notifications → Mount Temple; on Android tap the icon next to the web address (or long-press the app icon → App info) and allow notifications.</p>`; return; }
+    if (st === 'off') { nt.innerHTML = `<p class="nt-p">Choose what you’d like to hear about, then turn notifications on.</p>${switches(false)}<div class="nt-acts"><button class="btn" type="button" data-nt="on"${busy ? ' disabled' : ''}>${busy ? 'Turning on…' : 'Turn on notifications'}</button></div>${msg}`; return; }
+    nt.innerHTML = `<p class="nt-on">On for this device</p>${switches(busy)}<div class="nt-acts"><button class="btn alt" type="button" data-nt="test"${busy ? ' disabled' : ''}>Send me a test</button><button class="btn alt" type="button" data-nt="off"${busy ? ' disabled' : ''}>Turn off</button></div>${msg}`;
+  }
+
+  async function turnOn() {
+    // Ask straight away, from the tap itself: iPhone only allows the question in direct response to a tap.
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { note = perm === 'denied' ? '' : 'Notifications weren’t allowed. Tap the button again to choose Allow.'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    let key = window.MT_VAPID;
+    if (!key) { const r = await fetch('/api/push/key'); const j = await r.json(); if (!j.key) throw new Error(j.error || 'Notifications aren’t set up yet.'); key = j.key; }
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+    await save(sub); note = '';
+  }
+  nt.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || busy) return;
+    if (b.dataset.nt === 'howto') return openHow();
+    if (b.dataset.topic) {
+      const k = b.dataset.topic; topics = topics.includes(k) ? topics.filter(x => x !== k) : [...topics, k]; LS.set('mt-push-topics', topics);
+      b.setAttribute('aria-checked', topics.includes(k));
+      if (HOSTED) { try { const sub = await getSub(); if (sub) await save(sub); } catch (err) { note = err.message; render(); } }
+      return;
+    }
+    const act = b.dataset.nt; if (!act) return;
+    busy = true; note = '';
+    if (act === 'on') render();
+    try {
+      if (act === 'on') await turnOn();
+      if (act === 'test') { const sub = await getSub(); if (sub) { await post('test', { endpoint: sub.endpoint }); note = 'Test sent. It should arrive in a few seconds.'; } }
+      if (act === 'off') { const sub = await getSub(); if (sub) { await post('unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } }
+    } catch (err) { note = err.message || 'Something went wrong. Please try again.'; }
+    busy = false; render();
+  });
+  // Men's / Ladies change: update what this device is sent.
+  for (const id of ['s-men', 's-lad']) document.getElementById(id).addEventListener('click', () => setTimeout(async () => { render(); try { const sub = await getSub(); if (sub) await save(sub); } catch (e) {} }, 0));
+  document.getElementById('open-set').addEventListener('click', render);
+  document.getElementById('sec-chip').addEventListener('click', render);
+  render();
+
+  // ---- Add to Home Screen ----
+  let deferred = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; maybeBanner(); });
+  addEventListener('appinstalled', () => { deferred = null; hideBanner(true); });
+  const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+  const DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  const a2 = document.getElementById('a2hs'), a2b = document.getElementById('a2-body');
+  let a2back = null;
+  function openHow() {
+    const ios = isIOS || (!isAndroid && !deferred);
+    a2b.innerHTML = ios
+      ? `<p class="nt-p" style="margin-top:12px">It opens full screen like an app, and on iPhone it’s needed for notifications. Use Safari.</p>
+         <ol class="a2-steps"><li><span class="n">1</span><span>Tap the <b>Share</b> button ${SHARE} at the bottom of Safari (top right on iPad).</span></li>
+         <li><span class="n">2</span><span>Scroll down and tap <b>Add to Home Screen</b> ${PLUS}</span></li>
+         <li><span class="n">3</span><span>Tap <b>Add</b>, then open <b>Mount Temple</b> from your Home Screen.</span></li></ol>
+         <p class="nt-p" style="margin-top:12px">Then go to Settings → Notifications in the app to turn them on.</p>`
+      : `<p class="nt-p" style="margin-top:12px">It opens full screen like an app, with its own icon.</p>
+         ${deferred ? '<div class="nt-acts"><button class="btn" type="button" id="a2-install">Install the app</button></div>' : `<ol class="a2-steps"><li><span class="n">1</span><span>In Chrome, tap the menu ${DOTS} at the top right.</span></li><li><span class="n">2</span><span>Tap <b>Add to Home screen</b> or <b>Install app</b>.</span></li><li><span class="n">3</span><span>Tap <b>Install</b>, then open <b>Mount Temple</b> from your Home Screen.</span></li></ol>`}`;
+    a2back = document.activeElement; a2.hidden = false; document.getElementById('a2-x').focus();
+  }
+  const closeHow = () => { a2.hidden = true; a2back && a2back.focus && a2back.focus(); };
+  document.getElementById('a2-x').addEventListener('click', closeHow);
+  a2.addEventListener('click', async e => {
+    if (e.target === a2) return closeHow();
+    if (e.target.id === 'a2-install' && deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => ({})); deferred = null; closeHow(); if (r.outcome === 'accepted') hideBanner(true); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !a2.hidden) closeHow(); });
+  document.getElementById('a2-open').addEventListener('click', openHow);
+
+  // A gentle banner, once the member has had a look around: never in the installed app, and not again for 3 weeks after "×".
+  const ban = document.getElementById('a2-ban');
+  const snoozed = () => Date.now() - LS.get('mt-a2-snooze', 0) < 21 * 864e5;
+  function hideBanner(forGood) { ban.hidden = true; LS.set('mt-a2-snooze', forGood ? Date.now() + 3650 * 864e5 : Date.now()); }
+  function maybeBanner() {
+    if (!HOSTED || standalone() || snoozed() || !(isIOS || deferred)) return;
+    if (location.hash === '#admin') return;
+    document.getElementById('a2-ban-t').textContent = isIOS ? 'Add it to your Home Screen for one-tap results and notifications.' : 'Install it for one-tap results and notifications.';
+    ban.hidden = false;
+  }
+  setTimeout(maybeBanner, 12000);
+  document.getElementById('a2-ban-x').addEventListener('click', () => hideBanner(false));
+  document.getElementById('a2-ban-go').addEventListener('click', async () => {
+    if (deferred && !isIOS) { deferred.prompt(); const r = await deferred.userChoice.catch(() => ({})); deferred = null; hideBanner(r.outcome === 'accepted'); }
+    else { ban.hidden = true; openHow(); }
+  });
+  window.MT_openHow = openHow;
+
+  // ---- Admin area: club notice ----
+  const LIVE = HOSTED, adminCode = () => { try { return sessionStorage.getItem('mt-cap') || ''; } catch (e) { return ''; } };
+  async function loadStats() {
+    const el = document.getElementById('nt-stats'); if (!el || !LIVE) return;
+    try {
+      const r = await fetch('/api/push/stats', { headers: { 'X-Captain-Code': adminCode() }, cache: 'no-store' }); const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      el.textContent = `${j.devices} device${j.devices === 1 ? '' : 's'} signed up · ${j.topics.notices} get club notices · ${j.topics.interclub} follow interclub · ${j.topics.results} get results`;
+      el.dataset.n = j.topics.notices;
+    } catch (e) { el.textContent = 'Notifications aren’t set up on the server yet.'; }
+  }
+  new MutationObserver(() => { const c = document.getElementById('nt-card'); if (c && !c.dataset.ready) { c.dataset.ready = '1'; loadStats(); } }).observe(document.getElementById('cap'), { childList: true, subtree: true });
+  let armed = false;
+  document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#nt-form') && armed) { armed = false; const b = document.getElementById('nt-send'); if (b) b.textContent = 'Send notice'; } });
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'nt-form') return; e.preventDefault();
+    const b = document.getElementById('nt-send'), m = document.getElementById('nt-msg');
+    const title = document.getElementById('nt-title').value.trim(), body = document.getElementById('nt-text').value.trim(), sec = document.getElementById('nt-sec').value;
+    if (!body) { m.textContent = 'Write a message first.'; return; }
+    if (!armed) { armed = true; b.textContent = 'Tap again to send'; m.textContent = `Check it reads right: “${title || 'Club notice'}: ${body}”. It goes to ${sec === 'men' ? 'the men’s section' : sec === 'ladies' ? 'the ladies section' : 'everyone'} who turned on club notices.`; return; }
+    armed = false; b.disabled = true; b.textContent = 'Sending…';
+    if (!LIVE) { m.textContent = 'Preview: in the live app this notice would be sent now.'; b.disabled = false; b.textContent = 'Send notice'; return; }
+    try {
+      const r = await fetch('/api/push/notice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Captain-Code': adminCode() }, body: JSON.stringify({ title, body, section: sec }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Couldn’t send.');
+      m.textContent = `Sent to ${j.sent} device${j.sent === 1 ? '' : 's'}.`; document.getElementById('nt-text').value = ''; document.getElementById('nt-title').value = '';
+    } catch (err) { m.textContent = err.message; }
+    b.disabled = false; b.textContent = 'Send notice';
+  });
+})();
 </script>
 <script>
 // Welcome card: shown when the app is first opened, then hidden once the member has been using it
