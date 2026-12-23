@@ -239,8 +239,8 @@ details.team>summary::-webkit-details-marker{display:none}
  <div id="p-wl">
   <div class="wlseg" role="tablist" aria-label="Winter League"><button role="tab" id="wl-tab-lb" aria-selected="true">Leaderboard</button><button role="tab" id="wl-tab-st" aria-selected="false">Stats</button></div>
   <div id="wl-lb">
-   <div id="tview"><div class="board-h"><span>Pos</span><span>Team</span><span>Front</span><span>Back</span><span>Total</span></div><div id="teams"></div></div>
    <p class="wl-status"><span id="wl-asat"></span><span class="upd" id="wl-upd" aria-live="polite"></span></p>
+   <div id="tview"><div class="board-h"><span>Pos</span><span>Team</span><span>Front</span><span>Back</span><span>Total</span></div><div id="teams"></div></div>
    <h3 style="font-size:22px;margin:20px 0 8px">Players not on a team yet</h3>
    <div id="free"></div>
   </div>
@@ -513,7 +513,7 @@ details.team[open] .exp .lbl::after{content:""}
 .wlseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:12px}
 .wlseg button{min-height:42px;border:0;border-radius:7px;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .wlseg button[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px #0b1f4b26}
-.wl-status{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:10px 2px 0;font-size:12.5px;color:var(--mut)}
+.wl-status{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin:-2px 2px 8px;font-size:12px;color:var(--mut)}
 .wl-status .upd{margin:0}
 </style>
 <script>
@@ -525,7 +525,7 @@ function boot(DATA){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEEP=4;
 {const m=DATA.meta||{};const ds=m.declareDate?new Date(m.declareDate).toLocaleString('en-IE',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-document.getElementById('wl-asat').textContent=`Position as at ${m.asAt||''}${ds?' · last published '+ds:''}`;
+document.getElementById('wl-asat').textContent=`Competition updated: ${m.declareDate?new Date(m.declareDate).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'}):(m.asAt||'').replace(/^\w+, /,'')}`;
 showUpd(DATA.fetchedAt);
 document.getElementById('wl-src').textContent=`${DATA.live?'Live results':'Results'} from Master Scoreboard: ${m.front||'Winter League Front 9'} and ${m.back||'Winter League Back 9'} (best 4 scores of each). Teams of three are kept in the app.`;}
 const best=cards=>{const s=[...cards].sort((a,b)=>b.p-a.p);return{kept:s.slice(0,KEEP),drop:s.slice(KEEP),sum:s.slice(0,KEEP).reduce((t,c)=>t+c.p,0)}};
@@ -691,15 +691,16 @@ weather();setInterval(weather,15*60*1000);
 }
 function showUpd(t,stale){
  const el=document.getElementById('wl-upd'),hm=document.getElementById('home-upd');
- const tm=t?new Date(t).toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'}):'';
- const txt=HOSTED?(t?`Updated ${tm} · refreshes every 5 minutes${stale?' · couldn\u2019t reach Master Scoreboard just now, showing the last copy':''}`:'Couldn\u2019t reach Master Scoreboard, showing saved results'):'Preview: saved snapshot of the results. The live app refreshes every 5 minutes.';
- if(el)el.textContent=txt; if(hm)hm.textContent=t?`Updated ${tm}`:'';
+ const d=t?new Date(t):null;
+ const when=d?`${d.toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'})}, ${d.toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'})}`:'';
+ const txt=HOSTED?(d?`App updated: ${when}${stale?' (couldn\u2019t reach Master Scoreboard just now)':''}`:'App updated: not yet, showing saved results'):'App updated: preview snapshot';
+ if(el)el.textContent=txt; if(hm)hm.textContent=d?`Updated ${d.toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'})}`:'';
 }
 (async()=>{let D=SNAPSHOT;
  const WL_EVERY=5*60*1000;
  const sig=d=>JSON.stringify([d.meta&&d.meta.declareDate,d.meta&&d.meta.asAt,(d.teams||[]).map(t=>t.players.map(p=>[p.id,p.front.map(c=>c.p),p.back.map(c=>c.p)]))]);
  const getWL=async()=>{const c=new AbortController();const to=setTimeout(()=>c.abort(),8000);try{const r=await fetch(API_BASE+'/api/winter_league',{signal:c.signal,cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.data&&j.data.teams?j:null}catch(e){return null}finally{clearTimeout(to)}};
- if(API_BASE!==null){const j=await getWL();if(j){D=j.data;D.live=true;D.fetchedAt=j.fetchedAt||Date.now()}}
+ if(API_BASE!==null){const j=await getWL();if(j){D=j.data;D.live=true;D.fetchedAt=Date.now()}}
  boot(D);
  if(API_BASE!==null&&D.live){
   let current=sig(D),checkedAt=Date.now(),pendingReload=false;
@@ -708,7 +709,7 @@ function showUpd(t,stale){
    const j=await getWL();checkedAt=Date.now();
    if(!j){showUpd(D.fetchedAt,true);return}
    if(sig(j.data)!==current){pendingReload=true}
-   else{D.fetchedAt=j.fetchedAt||Date.now();showUpd(D.fetchedAt)}
+   else{D.fetchedAt=Date.now();showUpd(D.fetchedAt)}
    if(pendingReload&&!busy()){try{sessionStorage.setItem('mt-scroll',String(scrollY))}catch(e){}location.reload()}
   };
   setInterval(tick,WL_EVERY);
