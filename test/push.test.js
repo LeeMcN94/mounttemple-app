@@ -167,13 +167,13 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
 {
   const e = { ...env(), MSB_CWID: "4277", MSB_SECRET_KEY: "k" };
   let comps = [{ compId: 1, name: "Sunday Stableford", date: "2026-12-20", gender: "Male" }];
-  let stamps = { 36: "2026-12-21T19:28", 37: "2026-12-21T19:28", 38: "2026-12-13T10:00" };
+  let stamps = { 36: "2026-12-21", 37: "2026-12-21", 38: "2026-12-13" }, declare = "2026-12-21T19:28:00+00:00", p1 = [20, 20];
   const team = (n, pts) => ({ player: { playerId: n, name: `P${n}, X` }, bestScores: pts });
   const fakeMsb = async (url) => {
     const ep = new URL(url).pathname.split("/").pop().replace(".php", "");
     const body = ep === "competitions_closed_list" ? { declareDate: "x", competitions: comps }
-      : ep === "competitions_bestof_list" ? { declareDate: "x", series: [{ seriesId: 36, name: "Winter League Front 9 2026", lastUpdated: stamps[36] }, { seriesId: 37, name: "Winter League Back 9 2026", lastUpdated: stamps[37] }, { seriesId: 38, name: "&quot;69R&quot; Qualifer 26", lastUpdated: stamps[38] }] }
-      : { sections: [{ players: [team(1, [20, 20]), team(2, [10]), team(3, [5])] }], details: [] };
+      : ep === "competitions_bestof_list" ? { declareDate: declare, series: [{ seriesId: 36, name: "Winter League Front 9 2026", lastUpdated: stamps[36] }, { seriesId: 37, name: "Winter League Back 9 2026", lastUpdated: stamps[37] }, { seriesId: 38, name: "&quot;69R&quot; Qualifer 26", lastUpdated: stamps[38] }] }
+      : { sections: [{ players: [team(21688705, p1), team(2, [10]), team(3, [5])] }], details: [] };
     return new Response(JSON.stringify(body), { status: 200 });
   };
   const teams = [{ name: "Team A", players: [{ id: 1 }] }, { name: "Team B", players: [{ id: 2 }] }, { name: "Team C", players: [{ id: 3 }] }];
@@ -185,7 +185,7 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
   await checkForUpdates(e, { fetchImpl: fakeMsb, now: noon, send });
   assert.equal(sentMsgs.length, 0, "first run only learns what is already published");
   comps = [{ compId: 2, name: "Ladies 9 Hole", date: "2026-12-23", gender: "Female" }, ...comps];
-  stamps = { ...stamps, 36: "2026-12-23T12:00", 38: "2026-12-23T12:00" };
+  stamps = { ...stamps, 36: "2026-12-23", 38: "2026-12-23" }; declare = "2026-12-23T12:00:00+00:00"; p1 = [20, 20, 25];
   await checkForUpdates(e, { fetchImpl: fakeMsb, now: noon, send });
   const byTopic = Object.fromEntries(sentMsgs.map((m) => [m.topic + ":" + (m.section || "all") + ":" + m.msg.title, m.msg]));
   assert.equal(byTopic["results:ladies:Results are in"].body, "Ladies 9 Hole · Wed 23 Dec");
@@ -195,6 +195,14 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
   sentMsgs.length = 0;
   await checkForUpdates(e, { fetchImpl: fakeMsb, now: noon, send });
   assert.equal(sentMsgs.length, 0, "nothing new, nothing sent");
+  // A second publish on the same day: same dates, new declareDate, the table changes -> one Winter League message
+  declare = "2026-12-23T18:00:00+00:00"; p1 = [20, 20, 25, 25];
+  await checkForUpdates(e, { fetchImpl: fakeMsb, now: noon, send });
+  assert.deepEqual(sentMsgs.map((m) => m.topic), ["winter"]);
+  // Republished but the table is the same -> nothing
+  sentMsgs.length = 0; declare = "2026-12-23T19:00:00+00:00";
+  await checkForUpdates(e, { fetchImpl: fakeMsb, now: noon, send });
+  assert.equal(sentMsgs.length, 0);
   assert.deepEqual(teamTable({ teams: [{ name: "X", players: [{ front: [{ p: 3 }], back: [{ p: 4 }] }] }] }), [{ name: "X", total: 7 }]);
   void teams;
 }

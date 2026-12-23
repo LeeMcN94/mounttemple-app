@@ -404,17 +404,27 @@ export async function checkForUpdates(env, { fetchImpl = fetch, now = new Date()
   const bl = await callMsb("competitions_bestof_list", new URLSearchParams(), env, fetchImpl);
   const series = (bl.series || []).map((x) => ({ id: x.seriesId, name: decodeEntities(x.name).trim(), at: String(x.lastUpdated || "") }));
   const stamps = Object.fromEntries(series.map((x) => [x.id, x.at]));
+  // lastUpdated is only a date, so a publish is spotted by the list's declareDate (date and time) changing,
+  // and the Winter League message is only sent if the table itself changed.
   const before = await getState(env, "series_stamps");
+  const lastDeclare = await getState(env, "bestof_declare");
   await setState(env, "series_stamps", stamps);
-  if (!before) return out;
-  const changed = series.filter((x) => before[x.id] !== undefined && before[x.id] !== x.at);
+  await setState(env, "bestof_declare", String(bl.declareDate || ""));
+  const changed = before ? series.filter((x) => before[x.id] !== undefined && before[x.id] !== x.at) : [];
+  const republished = lastDeclare !== null && lastDeclare !== String(bl.declareDate || "");
   const wlNames = [(env.WL_FRONT || WL_FRONT).toLowerCase(), (env.WL_BACK || WL_BACK).toLowerCase()];
-  if (changed.some((x) => wlNames.includes(x.name.toLowerCase()))) {
+  const lastSig = await getState(env, "wl_sig");
+  if (lastSig === null || republished || changed.some((x) => wlNames.includes(x.name.toLowerCase()))) {
     const t = teamTable(await winterLeague(env, fetchImpl));
-    const body = t.length >= 3 ? `${t[0].name} lead on ${t[0].total} · ${t[1].name} ${t[1].total} · ${t[2].name} ${t[2].total}` : "The table has changed.";
-    await send(env, "winter", { title: "Winter League updated", body, url: "#results-wl", tag: "winter" }, { section: "men", fetchImpl });
-    out.winter = true;
+    const sig = t.map((x) => `${x.name}:${x.total}`).join("|");
+    if (lastSig !== null && sig !== lastSig) {
+      const body = t.length >= 3 ? `${t[0].name} lead on ${t[0].total} · ${t[1].name} ${t[1].total} · ${t[2].name} ${t[2].total}` : "The table has changed.";
+      await send(env, "winter", { title: "Winter League updated", body, url: "#results-wl", tag: "winter" }, { section: "men", fetchImpl });
+      out.winter = true;
+    }
+    await setState(env, "wl_sig", sig);
   }
+  if (!before) return out;
   for (const x of changed.filter((x) => /69\s*r?\b|qualif/i.test(x.name) && !wlNames.includes(x.name.toLowerCase()))) {
     await send(env, "results", { title: `${x.name} updated`, body: "New scores are in. Net 69 or lower qualifies.", url: "#results-res", tag: "series-" + x.id }, { section: "men", fetchImpl });
     out.series++;
