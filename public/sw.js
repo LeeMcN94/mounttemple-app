@@ -1,6 +1,6 @@
 // Mount Temple app: lets the app open without signal. The page itself is always fetched fresh when online;
 // results (/api/) and weather are never stored here, so members only ever see current data or the "last published" copy.
-const CACHE = "mt-shell-v2";
+const CACHE = "mt-shell-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
