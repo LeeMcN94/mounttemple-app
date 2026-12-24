@@ -93,7 +93,7 @@ export async function vapidAuth(endpoint, env, now = Math.floor(Date.now() / 100
   if (hit && hit.exp - now > 3600) return hit.header;
   const exp = now + 12 * 3600;
   const part = (o) => b64u(enc.encode(JSON.stringify(o)));
-  const unsigned = `${part({ typ: "JWT", alg: "ES256" })}.${part({ aud, exp, sub: env.VAPID_SUBJECT || env.ALLOWED_ORIGIN || "https://app.mounttemplegolf.workers.dev" })}`;
+  const unsigned = `${part({ typ: "JWT", alg: "ES256" })}.${part({ aud, exp, sub: env.VAPID_SUBJECT || env.ALLOWED_ORIGIN || "https://mounttemplegolf.app" })}`;
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, await signingKey(env), enc.encode(unsigned));
   const header = `vapid t=${unsigned}.${b64u(sig)}, k=${env.VAPID_PUBLIC_KEY}`;
   VAPID_CACHE.set(aud, { exp, header });

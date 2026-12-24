@@ -8,7 +8,8 @@
 // Settings (Cloudflare dashboard -> Worker -> Settings -> Variables):
 //   MSB_CWID         Club Web ID, 4277 for Mount Temple
 //   MSB_SECRET_KEY   Secret Key supplied by HandicapMaster (add as an encrypted SECRET, never in code)
-//   ALLOWED_ORIGIN   The app's web address, e.g. https://app.mounttemplegolfclub.com
+//   ALLOWED_ORIGIN   The app's web address: https://mounttemplegolf.app
+//   APP_HOST         The app's host name; other addresses (workers.dev, www.) redirect to it.
 //   APP_ACCESS_CODE  Optional. If set, the app must send this code (header X-App-Code)
 //                    so only members with the club code can load results.
 
@@ -304,6 +305,13 @@ export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors(env) });
     const url0 = new URL(request.url);
+    // One address for the app: send the old workers.dev address and www. to https://mounttemplegolf.app.
+    // /api/ keeps answering on every address so a copy of the app still open on the old one doesn't break.
+    const canon = env.APP_HOST;
+    if (canon && url0.hostname !== canon && (url0.hostname.endsWith(".workers.dev") || url0.hostname === "www." + canon) && !url0.pathname.startsWith("/api/")) {
+      return Response.redirect(`https://${canon}${url0.pathname}${url0.search}`, 302);
+    }
+    if (!url0.pathname.startsWith("/api/")) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found", { status: 404 });
     if (url0.pathname === "/api/interclub" || url0.pathname.startsWith("/api/interclub/")) {
       try { return await interclub(request, env, url0, ctx); } catch (e) { return json(env, 500, { error: "Match service error." }); }
     }

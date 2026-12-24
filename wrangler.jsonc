@@ -4,11 +4,18 @@
   "name": "app",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  // The app's address. The old workers.dev address stays on, and sends members to the new one.
+  "routes": [
+    { "pattern": "mounttemplegolf.app", "custom_domain": true },
+    { "pattern": "www.mounttemplegolf.app", "custom_domain": true }
+  ],
   "workers_dev": true,
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  // The Worker sees every request first, so it can redirect old addresses; files come from ASSETS.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "vars": {
     "MSB_CWID": "4277",
-    "ALLOWED_ORIGIN": "https://app.mounttemplegolf.workers.dev",
+    "APP_HOST": "mounttemplegolf.app",
+    "ALLOWED_ORIGIN": "https://mounttemplegolf.app",
     // Push notifications: the public half of the club's VAPID key (safe to publish; the app uses it to subscribe).
     "VAPID_PUBLIC_KEY": "BAuIyy6Fp7M7AUwtR445hoWvaMuApoF3uob_VzgXgo6pOX3AFq0hiMGm7YGv0YEP6UsBlurZe3YOo2OWcVAlc7g"
   },

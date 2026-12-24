@@ -5,7 +5,7 @@ The members' app (Welcome, Results, Forecast, Course, Social) and its results se
 - `public/` is the app. It's a single page with its icons, install manifest and offline support.
 - `src/worker.js` is the results server, which answers `/api/*` and talks to Master Scoreboard.
 - `src/teams.js` holds the Winter League teams of three. Edit this when teams change.
-- Live address: https://app.mounttemplegolf.workers.dev
+- Live address: https://mounttemplegolf.app (bought through Cloudflare, 24 Dec 2026). The old https://app.mounttemplegolf.workers.dev and www.mounttemplegolf.app redirect to it.
 
 ## Interclub live matches
 Admins open **☰ → Admin area**, log in with the admin code, set up a match (opposing club, competition, date, and our line-up for the home games and the away games, which are played at the same time and count to one score; singles, fourball or foursomes) and score it hole by hole. While a leg is live, the scoreboard shows at the top of the Welcome page and refreshes every 30 seconds. Results are kept under **Results → Interclub**.

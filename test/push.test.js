@@ -218,4 +218,16 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
   void teams;
 }
 
+// 8. Address: old addresses redirect to the app's domain; the API answers everywhere
+{
+  const e = { ...env(), APP_HOST: "mounttemplegolf.app", ASSETS: { fetch: async () => new Response("<html>app</html>") } };
+  const go = (u) => worker.fetch(new Request(u), e, { waitUntil() {} });
+  let r = await go("https://app.mounttemplegolf.workers.dev/?x=1#results");
+  assert.equal(r.status, 302); assert.equal(r.headers.get("Location"), "https://mounttemplegolf.app/?x=1");
+  r = await go("https://www.mounttemplegolf.app/manifest.webmanifest"); assert.equal(r.headers.get("Location"), "https://mounttemplegolf.app/manifest.webmanifest");
+  r = await go("https://mounttemplegolf.app/"); assert.equal(r.status, 200); assert.equal(await r.text(), "<html>app</html>");
+  r = await go("https://app.mounttemplegolf.workers.dev/api/push/key"); assert.equal(r.status, 200);
+  r = await go("https://internal/api/push/_batch"); assert.notEqual(r.status, 302, "the internal batch call is never redirected");
+}
+
 console.log("All push checks passed");
