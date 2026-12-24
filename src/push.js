@@ -108,11 +108,23 @@ export function cleanMessage(m) {
   return { title: s(m?.title, 70) || "Mount Temple Golf Club", body: s(m?.body, 240), url, tag: s(m?.tag, 40) || undefined };
 }
 
-export async function sendOne(sub, msg, env, sender, fetchImpl = fetch, ttl = 6 * 3600) {
+// How each kind of message is delivered. "high" wakes an Android phone from battery saving (Doze) straight away;
+// TTL is how long the push service keeps trying a phone that's off, so a stale live score isn't delivered hours later.
+export const DELIVERY = {
+  interclub: { urgency: "high", ttl: 3600 },
+  notices: { urgency: "high", ttl: 24 * 3600 },
+  results: { urgency: "normal", ttl: 12 * 3600 },
+  winter: { urgency: "normal", ttl: 12 * 3600 },
+  test: { urgency: "high", ttl: 600 },
+};
+const delivery = (k) => DELIVERY[k] || { urgency: "normal", ttl: 6 * 3600 };
+
+export async function sendOne(sub, msg, env, sender, fetchImpl = fetch, how = delivery()) {
+  const ttl = how.ttl;
   const body = await encryptPayload(enc.encode(JSON.stringify(msg)), sub.p256dh, sub.auth, sender);
   const r = await fetchImpl(sub.endpoint, {
     method: "POST",
-    headers: { Authorization: await vapidAuth(sub.endpoint, env), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(ttl), Urgency: "normal" },
+    headers: { Authorization: await vapidAuth(sub.endpoint, env), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(ttl), Urgency: how.urgency },
     body,
   });
   return r.status;
@@ -151,24 +163,24 @@ export async function notify(env, topic, message, { section = null, fetchImpl = 
   for (let i = 0; i < results.length; i += BATCH) chunks.push(results.slice(i, i + BATCH));
   if (chunks.length === 1 || !env.SELF) {
     let sent = 0;
-    for (const c of chunks.slice(0, 2)) sent += (await sendBatch(env, c, msg, fetchImpl)).sent;
+    for (const c of chunks.slice(0, 2)) sent += (await sendBatch(env, c, msg, fetchImpl, topic)).sent;
     return { sent };
   }
   // Fan out: each batch runs separately, so no single run goes over the free plan's limits.
   const token = await internalToken(env);
   const out = await Promise.all(chunks.slice(0, 45).map((c) => env.SELF.fetch("https://internal/api/push/_batch", {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Push-Internal": token }, body: JSON.stringify({ subs: c, msg }),
+    method: "POST", headers: { "Content-Type": "application/json", "X-Push-Internal": token }, body: JSON.stringify({ subs: c, msg, kind: topic }),
   }).then((r) => r.json()).catch(() => ({ sent: 0 }))));
   return { sent: out.reduce((n, o) => n + (o.sent || 0), 0) };
 }
 
-export async function sendBatch(env, subs, msg, fetchImpl = fetch) {
+export async function sendBatch(env, subs, msg, fetchImpl = fetch, kind = null) {
   const sender = await newSenderKeys();
   const gone = [];
   let sent = 0;
   await Promise.all(subs.map(async (s) => {
     try {
-      const st = await sendOne(s, msg, env, sender, fetchImpl);
+      const st = await sendOne(s, msg, env, sender, fetchImpl, delivery(kind));
       if (st === 404 || st === 410) gone.push(s.endpoint); else if (st >= 200 && st < 300) sent++;
     } catch {}
   }));
@@ -253,6 +265,18 @@ export async function pushRoutes(request, env, url, { json, sameCode, ctx }) {
       .bind(sub.endpoint, sub.p256dh, sub.auth, `,${topics.join(",")},`, section, now).run();
     return json(200, { ok: true, topics, section });
   }
+  if (request.method === "POST" && rest === "resubscribe") {
+    const sub = validSubscription(body.subscription);
+    const oldEp = String(body.oldEndpoint || "").slice(0, 1000);
+    if (!sub || !oldEp) return json(400, { error: "That notification address isn't valid." });
+    const row = await env.DB.prepare("SELECT topics, section FROM push_subs WHERE endpoint = ?1").bind(oldEp).first();
+    if (!row) return json(404, { error: "This device isn't signed up yet." });
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO push_subs (endpoint, p256dh, auth, topics, section, created, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6) ON CONFLICT(endpoint) DO UPDATE SET p256dh = ?2, auth = ?3, topics = ?4, section = ?5, updated = ?6")
+      .bind(sub.endpoint, sub.p256dh, sub.auth, row.topics, row.section, now).run();
+    if (oldEp !== sub.endpoint) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?1").bind(oldEp).run();
+    return json(200, { ok: true });
+  }
   if (request.method === "POST" && rest === "unsubscribe") {
     const ep = String(body.endpoint || "").slice(0, 1000);
     if (ep) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?1").bind(ep).run();
@@ -262,13 +286,13 @@ export async function pushRoutes(request, env, url, { json, sameCode, ctx }) {
     const ep = String(body.endpoint || "").slice(0, 1000);
     const row = ep && await env.DB.prepare("SELECT endpoint, p256dh, auth FROM push_subs WHERE endpoint = ?1").bind(ep).first();
     if (!row) return json(404, { error: "This device isn't signed up yet." });
-    const r = await sendBatch(env, [row], cleanMessage({ title: "Mount Temple Golf Club", body: "Notifications are working on this device. ⛳", url: "#home", tag: "test" }));
+    const r = await sendBatch(env, [row], cleanMessage({ title: "Mount Temple Golf Club", body: "Notifications are working on this device. ⛳", url: "#home", tag: "test" }), fetch, "test");
     return json(r.sent ? 200 : 502, r.sent ? { ok: true } : { error: "The push service didn't accept the test. Try turning notifications off and on again." });
   }
   if (request.method === "POST" && rest === "_batch") {
     if (request.headers.get("X-Push-Internal") !== await internalToken(env)) return json(403, { error: "Not allowed." });
     const subs = (Array.isArray(body.subs) ? body.subs : []).slice(0, BATCH).filter((s) => validSubscription({ endpoint: s.endpoint, keys: s }));
-    return json(200, await sendBatch(env, subs, cleanMessage(body.msg)));
+    return json(200, await sendBatch(env, subs, cleanMessage(body.msg), fetch, TOPICS.includes(body.kind) ? body.kind : null));
   }
   // Admin only from here.
   if (!env.CAPTAIN_CODE) return json(503, { error: "Admin access not set up yet." });

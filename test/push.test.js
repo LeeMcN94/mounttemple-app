@@ -103,6 +103,7 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
     assert.equal(sent.length, 1); assert.equal(sent[0].url, a.sub.endpoint);
     assert.equal(sent[0].init.headers["Content-Encoding"], "aes128gcm"); assert.match(sent[0].init.headers.Authorization, /^vapid t=/);
     assert.equal(a.decrypt(sent[0].init.body).title, "Mount Temple Golf Club");
+    assert.equal(sent[0].init.headers.Urgency, "high");
     assert.equal((await call("POST", "/api/push/test", { endpoint: "https://fcm.googleapis.com/unknown" })).status, 404);
 
     // admin only
@@ -114,6 +115,7 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
     assert.deepEqual(sent.map((s) => s.url).sort(), [b.sub.endpoint, c.sub.endpoint].sort());
     const got = b.decrypt(sent.find((s) => s.url === b.sub.endpoint).init.body);
     assert.equal(got.title, "Course update"); assert.equal(got.body, "Course closed today due to frost.");
+    const nh = sent.find((x) => x.url === b.sub.endpoint).init.headers; assert.equal(nh.Urgency, "high"); assert.equal(nh.TTL, "86400");
     const st = await call("GET", "/api/push/stats", null, { "X-Captain-Code": "Hole-test" });
     assert.equal(st.j.devices, 2, "the gone device was removed"); assert.equal(st.j.topics.results, 2); assert.equal(st.j.ladies, 1);
 
@@ -122,6 +124,15 @@ const env = () => ({ DB: d1(), VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_JWK: JSON.st
     await notify(e, "results", { title: "x", body: "y" }, { section: "ladies" });
     assert.deepEqual(sent.map((s) => s.url), [b.sub.endpoint]);
 
+    // results are normal urgency, kept for 12 hours
+    assert.equal(sent[0].init.headers.Urgency, "normal"); assert.equal(sent[0].init.headers.TTL, "43200");
+    // the push service replaced b's address: choices carry over to the new one
+    const b2 = phone("web.push.apple.com");
+    assert.equal((await call("POST", "/api/push/resubscribe", { oldEndpoint: b.sub.endpoint, subscription: b2.sub })).status, 200);
+    const rows = e.DB.raw.prepare("SELECT endpoint, topics, section FROM push_subs").all();
+    assert.ok(rows.some((r) => r.endpoint === b2.sub.endpoint && r.topics === ",notices,results," && r.section === "ladies"));
+    assert.ok(!rows.some((r) => r.endpoint === b.sub.endpoint));
+    assert.equal((await call("POST", "/api/push/resubscribe", { oldEndpoint: "https://fcm.googleapis.com/nope", subscription: phone().sub })).status, 404);
     // unsubscribe
     await call("POST", "/api/push/unsubscribe", { endpoint: a.sub.endpoint });
     assert.equal((await call("GET", "/api/push/stats", null, { "X-Captain-Code": "Hole-test" })).j.devices, 1);

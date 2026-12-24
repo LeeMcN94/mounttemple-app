@@ -1256,6 +1256,9 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
   document.getElementById('open-set').addEventListener('click', render);
   document.getElementById('sec-chip').addEventListener('click', render);
   render();
+  // Once per visit: re-send this device's subscription and choices, so the server's copy is always current
+  // (for example after the push service replaced the address, or after switching Men's / Ladies elsewhere).
+  if (HOSTED && pushable && Notification.permission === 'granted') getSub().then(sub => { if (sub) save(sub).catch(() => {}); }).catch(() => {});
 
   // ---- Add to Home Screen ----
   let deferred = null;
