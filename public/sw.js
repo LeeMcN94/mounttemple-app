@@ -1,7 +1,7 @@
 // Mount Temple app: lets the app open without signal. The page itself is always fetched fresh when online;
 // results (/api/) and weather are never stored here, so members only ever see current data or the "last published" copy.
-const CACHE = "mt-shell-v3";
-const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+const CACHE = "mt-shell-v4";
+const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png", "/badge-96.png", "/favicon-32.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", (e) => {
@@ -16,7 +16,7 @@ self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Mount Temple Golf Club", {
-    body: d.body || "", icon: "/icon-192.png", tag: d.tag || undefined, renotify: !!d.tag, data: { url: "/" + (d.url || "#home") },
+    body: d.body || "", icon: "/icon-192.png", badge: "/badge-96.png", tag: d.tag || undefined, renotify: !!d.tag, data: { url: "/" + (d.url || "#home") },
   }));
 });
 self.addEventListener("notificationclick", (e) => {

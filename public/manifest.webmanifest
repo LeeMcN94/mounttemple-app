@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "Mount Temple Golf Club",
   "short_name": "Mount Temple",
   "description": "Winter League, results, forecast and course information for Mount Temple Golf Club members.",
@@ -8,8 +9,23 @@
   "background_color": "#0b1f4b",
   "theme_color": "#0b1f4b",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

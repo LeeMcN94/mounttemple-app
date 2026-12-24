@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <meta name="theme-color" content="#0b1f4b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mount Temple">
@@ -1168,6 +1169,7 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
   function state(sub) {
     if (!HOSTED) return 'preview';
     if (isIOS && !standalone()) return 'ios-install';
+    if (isAndroid && !standalone() && !sub && Notification.permission !== 'denied') return 'android-install';
     if (!pushable) return 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
     return sub ? 'on' : 'off';
@@ -1183,10 +1185,12 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
     document.getElementById('a2-row').hidden = standalone() || !(isIOS || isAndroid || !HOSTED);
     if (st === 'preview') { nt.innerHTML = `<p class="nt-p">Get notified about new results, Winter League changes, interclub scores and club notices. Turn them on here in the live app.</p>${switches(false)}`; return; }
     if (st === 'ios-install') { nt.innerHTML = `<p class="nt-p">On iPhone, notifications work once the app is on your Home Screen. Add it, then open Mount Temple from your Home Screen and turn them on here.</p><div class="nt-acts"><button class="btn" type="button" data-nt="howto">Show me how</button></div>`; return; }
+    if (st === 'android-install') { nt.innerHTML = `<p class="nt-p">Install the app first, so notifications show as Mount Temple (not Chrome). Then open it from your Home Screen and turn them on here.</p><div class="nt-acts"><button class="btn" type="button" data-nt="install">Install the app</button><button class="btn alt" type="button" data-nt="on"${busy ? ' disabled' : ''}>Turn on in Chrome instead</button></div>${msg}`; return; }
     if (st === 'unsupported') { nt.innerHTML = `<p class="nt-p">This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone with the app added to your Home Screen.</p>`; return; }
     if (st === 'denied') { nt.innerHTML = `<p class="nt-p">Notifications are blocked for this app. To allow them: on iPhone go to Settings → Notifications → Mount Temple; on Android tap the icon next to the web address (or long-press the app icon → App info) and allow notifications.</p>`; return; }
     if (st === 'off') { nt.innerHTML = `<p class="nt-p">Choose what you’d like to hear about, then turn notifications on.</p>${switches(false)}<div class="nt-acts"><button class="btn" type="button" data-nt="on"${busy ? ' disabled' : ''}>${busy ? 'Turning on…' : 'Turn on notifications'}</button></div>${msg}`; return; }
-    nt.innerHTML = `<p class="nt-on">On for this device</p>${switches(busy)}<div class="nt-acts"><button class="btn alt" type="button" data-nt="test"${busy ? ' disabled' : ''}>Send me a test</button><button class="btn alt" type="button" data-nt="off"${busy ? ' disabled' : ''}>Turn off</button></div>${msg}`;
+    const tip = isAndroid && !standalone() ? `<p class="nt-p">Tip: install the app so these show as Mount Temple instead of Chrome.</p><div class="nt-acts"><button class="btn alt" type="button" data-nt="install">Install the app</button></div>` : '';
+    nt.innerHTML = `<p class="nt-on">On for this device</p>${tip}${switches(busy)}<div class="nt-acts"><button class="btn alt" type="button" data-nt="test"${busy ? ' disabled' : ''}>Send me a test</button><button class="btn alt" type="button" data-nt="off"${busy ? ' disabled' : ''}>Turn off</button></div>${msg}`;
   }
 
   async function turnOn() {
@@ -1206,14 +1210,16 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
   function gnShow(st) {
     if (gnDone) return;
     const dismissed = Date.now() - LS.get('mt-gn-snooze', 0) < 30 * 864e5;
-    gn.hidden = dismissed || !['off', 'ios-install', 'preview'].includes(st);
-    gnGo.textContent = st === 'ios-install' ? 'Show me how' : 'Turn on';
+    gn.hidden = dismissed || !['off', 'ios-install', 'android-install', 'preview'].includes(st);
+    gnGo.textContent = st === 'ios-install' ? 'Show me how' : st === 'android-install' ? 'Install the app' : 'Turn on';
+    gn.querySelector('.gn-t p').textContent = st === 'android-install' ? 'Install the app, then turn on notifications for results, Winter League changes, interclub scores and club notices.' : 'Results, Winter League changes, interclub scores and club notices, straight to your phone.';
     gn.dataset.st = st;
   }
   document.getElementById('gn-x').addEventListener('click', () => { LS.set('mt-gn-snooze', Date.now()); gn.hidden = true; });
   gnGo.addEventListener('click', async () => {
     const st = gn.dataset.st;
     if (st === 'ios-install') return openHow();
+    if (st === 'android-install') return install();
     if (st === 'preview') { gnM.textContent = 'This is a preview. In the live app this asks your phone to allow notifications.'; return; }
     if (busy) return;
     busy = true; gnGo.disabled = true; gnGo.textContent = 'Turning on…'; gnM.textContent = '';
@@ -1228,6 +1234,7 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
   nt.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || busy) return;
     if (b.dataset.nt === 'howto') return openHow();
+    if (b.dataset.nt === 'install') return install();
     if (b.dataset.topic) {
       const k = b.dataset.topic; topics = topics.includes(k) ? topics.filter(x => x !== k) : [...topics, k]; LS.set('mt-push-topics', topics);
       b.setAttribute('aria-checked', topics.includes(k));
@@ -1268,7 +1275,7 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
          <li><span class="n">3</span><span>Tap <b>Add</b>, then open <b>Mount Temple</b> from your Home Screen.</span></li></ol>
          <p class="nt-p" style="margin-top:12px">Then go to Settings → Notifications in the app to turn them on.</p>`
       : `<p class="nt-p" style="margin-top:12px">It opens full screen like an app, with its own icon.</p>
-         ${deferred ? '<div class="nt-acts"><button class="btn" type="button" id="a2-install">Install the app</button></div>' : `<ol class="a2-steps"><li><span class="n">1</span><span>In Chrome, tap the menu ${DOTS} at the top right.</span></li><li><span class="n">2</span><span>Tap <b>Add to Home screen</b> or <b>Install app</b>.</span></li><li><span class="n">3</span><span>Tap <b>Install</b>, then open <b>Mount Temple</b> from your Home Screen.</span></li></ol>`}`;
+         ${deferred ? '<div class="nt-acts"><button class="btn" type="button" id="a2-install">Install the app</button></div>' : `<ol class="a2-steps"><li><span class="n">1</span><span>In Chrome, tap the menu ${DOTS} at the top right.</span></li><li><span class="n">2</span><span>Tap <b>Add to Home screen</b> or <b>Install app</b>.</span></li><li><span class="n">3</span><span>Choose <b>Install</b> (not “Create shortcut”), then open <b>Mount Temple</b> from your Home Screen.</span></li></ol><p class="nt-p" style="margin-top:12px">Installed this way, notifications show as Mount Temple rather than Chrome.</p><ol hidden></ol>`}`;
     a2back = document.activeElement; a2.hidden = false; document.getElementById('a2-x').focus();
   }
   const closeHow = () => { a2.hidden = true; a2back && a2back.focus && a2back.focus(); };
@@ -1297,6 +1304,10 @@ if (live) setInterval(() => { if (document.visibilityState === 'visible') refres
     if (deferred && !isIOS) { deferred.prompt(); const r = await deferred.userChoice.catch(() => ({})); deferred = null; hideBanner(r.outcome === 'accepted'); }
     else { ban.hidden = true; openHow(); }
   });
+  async function install() {
+    if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => ({})); deferred = null; if (r.outcome === 'accepted') { hideBanner(true); note = 'Installed. Open Mount Temple from your Home Screen to turn on notifications.'; render(); gnM.textContent = note; } }
+    else openHow();
+  }
   window.MT_openHow = openHow;
 
   // ---- Admin area: club notice ----
